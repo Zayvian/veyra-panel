@@ -1,8 +1,12 @@
 # The Xray a node runs beside sing-box, for the inbounds the panel assigns to
 # Xray. CI builds exactly this version to run the node's Xray tests against.
 #
-# XRAY_VERSION is Xray's release tag without the v; XRAY_MODULE is the same
-# release as a Go module version, which is how Xray publishes it to the Go
-# module proxy (26.3.27 is v1.260327.0). Change both lines together.
-XRAY_VERSION=26.3.27
-XRAY_MODULE=v1.260327.0
+# XRAY_VERSION is Xray's release tag without the v. XRAY_MODULE is the same
+# release as a Go module version. Up to 26.3.27 Xray published one (26.3.27 is
+# v1.260327.0); since then it tags releases only, so this is the pseudo-version
+# of the tag's commit: v26.11.9 is commit 676eaf66f8f0. XRAY_GO is the Go that
+# builds it: Xray's go.mod has asked for Go 1.27 since 26.9. Change all three
+# together.
+XRAY_VERSION=26.11.9
+XRAY_MODULE=v1.260327.1-0.20261109052709-676eaf66f8f0
+XRAY_GO=1.27.1

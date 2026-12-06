@@ -206,6 +206,12 @@ type xrayUnlockRule struct {
 	Outbound     string   `json:"outbound"`
 }
 
+// xrayDirectSettings, when set, is the settings block of the direct outbound.
+// Production leaves it nil, so Xray's own default holds: since 26.x a freedom
+// outbound refuses loopback and private targets for VLESS and the other proxy
+// inbounds. Tests set it to let their clients reach a loopback echo server.
+var xrayDirectSettings map[string]any
+
 func xrayUnlockRuleTag(i int) string { return fmt.Sprintf("veyra-unlock:%d", i) }
 
 // reservedXrayTags are the tags the node itself gives Xray's handlers. An
@@ -356,8 +362,12 @@ func buildXrayConfig(inbounds []xrayInbound, routing xrayRouting, users map[stri
 		"inbounds": ins,
 	}
 	// direct first: Xray sends whatever no rule matches to the first outbound.
+	direct := map[string]any{"tag": "direct", "protocol": "freedom"}
+	if xrayDirectSettings != nil {
+		direct["settings"] = xrayDirectSettings
+	}
 	outbounds := []any{
-		map[string]any{"tag": "direct", "protocol": "freedom"},
+		direct,
 		map[string]any{"tag": xrayBlockOutbound, "protocol": "blackhole"},
 	}
 	for _, o := range routing.Outbounds {

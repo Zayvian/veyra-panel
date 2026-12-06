@@ -113,6 +113,12 @@ func testXray(t *testing.T) string {
 
 func xrayEngine(t *testing.T) *Engine {
 	t.Helper()
+	// Xray's direct outbound refuses loopback targets by default, and the
+	// tests' echo server is on loopback.
+	xrayDirectSettings = map[string]any{
+		"finalRules": []map[string]any{{"action": "allow", "ip": []string{"127.0.0.0/8"}}},
+	}
+	t.Cleanup(func() { xrayDirectSettings = nil })
 	e := New(slog.New(slog.NewTextHandler(io.Discard, nil)))
 	t.Cleanup(func() { e.Close() })
 	if err := e.UseXray(testXray(t)); err != nil {
@@ -506,7 +512,8 @@ func TestXrayAppliesThePanelsRoutingRules(t *testing.T) {
 //
 // The panel's outbound here is a freedom that goes to the echo server
 // whatever was asked for, and the site a name that resolves nowhere, so only
-// a connection the unlock rule routed can reach anything.
+// a connection the unlock rule routed can reach anything. It allows loopback
+// targets itself, as the direct outbound does in these tests.
 func TestXrayUnlockRulesStayBehindTheAddressLimit(t *testing.T) {
 	e := xrayEngine(t)
 	ctx := context.Background()
@@ -514,7 +521,8 @@ func TestXrayUnlockRulesStayBehindTheAddressLimit(t *testing.T) {
 	port := freePort(t)
 	frag := fmt.Sprintf(`{"inbounds":[{"tag":"vx","protocol":"vless","listen":"127.0.0.1","port":%d,
 		"settings":{"clients":[],"decryption":"none"}}],
-		"outbounds":[{"tag":"veyra-unlock","protocol":"freedom","settings":{"redirect":%q}}],
+		"outbounds":[{"tag":"veyra-unlock","protocol":"freedom","settings":{"redirect":%q,
+			"finalRules":[{"action":"allow","ip":["127.0.0.0/8"]}]}}],
 		"unlock":[{"domain_suffix":["unlock.invalid"],"outbound":"veyra-unlock"}]}`, port, echo)
 	if err := e.ApplyConfig(ctx, configWithShadowsocks(t, freePort(t)), json.RawMessage(frag)); err != nil {
 		t.Fatal(err)
