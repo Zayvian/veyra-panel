@@ -4,5 +4,5 @@
 #
 # To move to a new core: tag it in veyra-core, then change both lines here in
 # the same commit. The installer refuses a checkout whose commit differs.
-CORE_REF=v1.14.0-veyra.1
-CORE_COMMIT=9b3d4fa3b094b64467866fd82ec09e97fb961431
+CORE_REF=v1.14.8-veyra.1
+CORE_COMMIT=b76457d6528535a523d65897ca34e018efa745c7
