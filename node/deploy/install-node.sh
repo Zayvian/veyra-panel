@@ -372,7 +372,10 @@ else
 
     # Stamped into the binary so `--version` can answer what is running
     # without anyone reading a build log.
-    VER=$(git -C "$BUILD/veyra-node" rev-parse --short HEAD 2>/dev/null || echo unknown)
+    # A release's own number (v1.0.3) when these sources are a release tag,
+    # otherwise the commit.
+    VER=$(git -C "$BUILD/veyra-node" describe --tags --exact-match 2>/dev/null \
+        || git -C "$BUILD/veyra-node" rev-parse --short HEAD 2>/dev/null || echo unknown)
     CORE_VER=$(printf '%s' "$CORE_REF" | sed 's/^v//; s/-veyra.*//')
 
     say "building"

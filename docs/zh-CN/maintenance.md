@@ -13,7 +13,7 @@
 
 ## 1. 升级
 
-每次有新提交合并进 `main` 并通过自动测试后，项目会自动发布一个新的 [Release](https://github.com/Zayvian/veyra-panel/releases)（名字是 `build-日期-提交号`），里面是编译好的面板和节点程序。升级就是下载最新的 Release 并替换程序，**服务器上不编译**。
+每次有新提交合并进 `main` 并通过自动测试后，项目会自动发布一个新的 [Release](https://github.com/Zayvian/veyra-panel/releases)（名字是 `v1.0.3` 这样的版本号：前两位来自仓库根目录的 `VERSION` 文件，最后一位每次发布自动加一），里面是编译好的面板和节点程序。升级就是下载最新的 Release 并替换程序，**服务器上不编译**。
 
 ### 升级面板
 
@@ -57,7 +57,7 @@ curl -fsSL https://raw.githubusercontent.com/Zayvian/veyra-panel/main/install-no
 在命令前加 `VEYRA_RELEASE=Release 名称`，例如：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Zayvian/veyra-panel/main/install.sh | VEYRA_RELEASE=build-20261012-ce58403 bash -s -- --upgrade
+curl -fsSL https://raw.githubusercontent.com/Zayvian/veyra-panel/main/install.sh | VEYRA_RELEASE=v1.0.3 bash -s -- --upgrade
 ```
 
 只保留最近 10 个 Release。**回退面板时，如果新版本升级过数据库结构，只换回旧程序可能不行**，要连同升级前的数据库备份一起恢复，见[备份与恢复](#2-备份与恢复)。

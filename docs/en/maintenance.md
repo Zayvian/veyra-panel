@@ -13,7 +13,7 @@
 
 ## 1. Upgrading
 
-Every change merged into `main` that passes the automated tests is published as a new [Release](https://github.com/Zayvian/veyra-panel/releases) (named `build-<date>-<commit>`) with prebuilt panel and node binaries. Upgrading downloads the latest release and swaps the binary — **nothing is compiled on the server**.
+Every change merged into `main` that passes the automated tests is published as a new [Release](https://github.com/Zayvian/veyra-panel/releases) (numbered like `v1.0.3`: the first two parts come from the `VERSION` file at the repository root, the last goes up by one with each release) with prebuilt panel and node binaries. Upgrading downloads the latest release and swaps the binary — **nothing is compiled on the server**.
 
 ### The panel
 
@@ -57,7 +57,7 @@ The panel's 「节点」(Nodes) page also shows each node's version.
 Prefix the command with `VEYRA_RELEASE=<release name>`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Zayvian/veyra-panel/main/install.sh | VEYRA_RELEASE=build-20261012-ce58403 bash -s -- --upgrade
+curl -fsSL https://raw.githubusercontent.com/Zayvian/veyra-panel/main/install.sh | VEYRA_RELEASE=v1.0.3 bash -s -- --upgrade
 ```
 
 Only the 10 most recent releases are kept. **Rolling the panel back across a database migration needs the database backup from before the upgrade**, not just the old binary — see [Backup and restore](#2-backup-and-restore).
