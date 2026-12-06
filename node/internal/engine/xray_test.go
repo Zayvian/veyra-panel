@@ -602,3 +602,30 @@ func TestXrayRestartKeepsInboundsAndUsers(t *testing.T) {
 		t.Fatalf("state inbounds = %v, want vx", st.Inbounds)
 	}
 }
+
+// A /tmp cleaner can remove the config directory while the node runs; the next
+// check or start must not fail with "no such file or directory".
+func TestXrayConfigDirComesBackAfterTmpCleanup(t *testing.T) {
+	x := newXrayCore(slog.New(slog.NewTextHandler(io.Discard, nil)))
+	defer x.close()
+
+	x.mu.Lock()
+	dir, err := x.configDir()
+	x.mu.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatal(err)
+	}
+
+	x.mu.Lock()
+	again, err := x.configDir()
+	x.mu.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(again, "check.json"), []byte("{}"), 0o600); err != nil {
+		t.Fatalf("config directory not usable after cleanup: %v", err)
+	}
+}

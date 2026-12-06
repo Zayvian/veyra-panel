@@ -942,9 +942,21 @@ func (x *xrayCore) close() {
 
 // configDir returns the private directory for Xray's configuration file.
 // x.mu must be held.
+//
+// The directory lives under /tmp, which systemd-tmpfiles (and similar cron
+// jobs) empty of anything untouched for days, PrivateTmp included. A node that
+// has not been sent a new configuration for that long finds its directory gone,
+// so it is created again whenever it is missing rather than trusted to last.
 func (x *xrayCore) configDir() (string, error) {
 	if x.dir != "" {
-		return x.dir, nil
+		if info, err := os.Stat(x.dir); err == nil && info.IsDir() {
+			return x.dir, nil
+		}
+		if err := os.MkdirAll(x.dir, 0o700); err == nil {
+			x.log.Info("xray config directory was removed; created it again", "dir", x.dir)
+			return x.dir, nil
+		}
+		x.dir = ""
 	}
 	dir, err := os.MkdirTemp("", "veyra-xray-")
 	if err != nil {
