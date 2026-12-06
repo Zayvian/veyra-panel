@@ -104,6 +104,26 @@ jobs:
           path: veyra
       - id: lock
         run: sed -n 's/^CORE_REF=/ref=/p; s/^CORE_COMMIT=/commit=/p' veyra/node/core.lock >> "$GITHUB_OUTPUT"
+      # Releases are numbered vMAJOR.MINOR.PATCH. MAJOR.MINOR is the VERSION
+      # file, changed by hand; PATCH is one past the highest release already
+      # published with that MAJOR.MINOR, so a VERSION bump starts again at 0.
+      # The release job runs one at a time (concurrency above), so two pushes
+      # never take the same number. Other branches publish nothing and stamp
+      # their binaries with the commit instead.
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          base=$(tr -d ' \n' < veyra/VERSION)
+          case "$base" in *[!0-9.]*|.*|*.|*..*|"") echo "bad VERSION: $base" >&2; exit 1 ;; esac
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            last=$(gh release list --limit 1000 --json tagName \
+              --jq "[.[].tagName | select(startswith(\"v$base.\")) | ltrimstr(\"v$base.\") | select(test(\"^[0-9]+$\")) | tonumber] | max // -1")
+            echo "tag=v$base.$((last + 1))" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
         with:
           repository: Zayvian/veyra-core
@@ -118,7 +138,7 @@ jobs:
       - name: build panel
         working-directory: veyra/panel
         run: |
-          ver=${GITHUB_SHA::7}
+          ver=${{ steps.version.outputs.tag }}
           mkdir -p "$GITHUB_WORKSPACE/dist"
           for arch in amd64 arm64; do
             CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath \
@@ -135,7 +155,7 @@ jobs:
       - name: build node
         working-directory: veyra/node
         run: |
-          ver=${GITHUB_SHA::7}
+          ver=${{ steps.version.outputs.tag }}
           core=$(printf '%s' "${{ steps.lock.outputs.ref }}" | sed 's/^v//; s/-veyra.*//')
           for arch in amd64 arm64; do
             CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -tags "$NODE_TAGS" \
@@ -161,15 +181,16 @@ jobs:
         run: |
           sha256sum veyra-* > sha256sums.txt
           cat sha256sums.txt
-          tag="build-$(date -u +%Y%m%d)-${GITHUB_SHA::7}"
+          tag=${{ steps.version.outputs.tag }}
           # Draft first, published once every file is up, so an installer that
           # asks for the latest release never sees one with half its binaries.
           gh release create "$tag" --draft --target "$GITHUB_SHA" \
-            --title "Veyra ${GITHUB_SHA::7}" \
+            --title "Veyra $tag" \
             --notes "Built from ${GITHUB_SHA} with veyra-core ${{ steps.lock.outputs.ref }}." \
             veyra-* sha256sums.txt
           gh release edit "$tag" --draft=false --latest
-          # Keep the ten newest builds; older ones are only clutter.
+          # Keep the ten newest builds, old build-* names and vX.Y.Z alike; older ones
+          # are only clutter.
           gh release list --limit 100 --json tagName,createdAt \
-            --jq '[.[] | select(.tagName | startswith("build-"))] | sort_by(.createdAt) | reverse | .[10:] | .[].tagName' \
+            --jq '[.[] | select(.tagName | startswith("build-") or test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))] | sort_by(.createdAt) | reverse | .[10:] | .[].tagName' \
             | xargs -r -n1 gh release delete --yes --cleanup-tag
