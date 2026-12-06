@@ -216,6 +216,11 @@ type Outbound struct {
 	UUID string       `json:"uuid,omitempty"`
 	Flow string       `json:"flow,omitempty"`
 	TLS  *OutboundTLS `json:"tls,omitempty"`
+
+	// DomainResolver is how a domain destination is turned into an address
+	// before dialling it. Set on the direct outbound only, and only when the
+	// node prefers an IP family; absent, sing-box tries IPv4 first.
+	DomainResolver *DomainResolver `json:"domain_resolver,omitempty"`
 }
 
 // OutboundTLS is the client half of TLS, with Reality.

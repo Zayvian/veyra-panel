@@ -637,3 +637,37 @@ func TestXrayConfigDirComesBackAfterTmpCleanup(t *testing.T) {
 		t.Fatalf("config directory not usable after cleanup: %v", err)
 	}
 }
+
+// The panel's outbound IP preference lands on the direct outbound, and only
+// a strategy the node knows is accepted.
+func TestXrayDirectDomainStrategy(t *testing.T) {
+	frag := `{"inbounds":[{"tag":"x","protocol":"vless","port":2053,"settings":{}}],` +
+		`"direct_domain_strategy":"UseIPv6v4"}`
+	in, routing, err := parseXrayFragment(json.RawMessage(frag))
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := buildXrayConfig(in, routing, nil, "127.0.0.1:9")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cfg struct {
+		Outbounds []struct {
+			Tag      string `json:"tag"`
+			Settings struct {
+				DomainStrategy string `json:"domainStrategy"`
+			} `json:"settings"`
+		} `json:"outbounds"`
+	}
+	if err := json.Unmarshal(raw, &cfg); err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Outbounds[0].Tag != "direct" || cfg.Outbounds[0].Settings.DomainStrategy != "UseIPv6v4" {
+		t.Fatalf("direct outbound = %+v", cfg.Outbounds[0])
+	}
+
+	if _, _, err := parseXrayFragment(json.RawMessage(
+		`{"inbounds":[],"direct_domain_strategy":"ForceIPv6"}`)); err == nil {
+		t.Fatal("an unknown strategy was accepted")
+	}
+}

@@ -25,8 +25,8 @@ func templateFuncs() template.FuncMap {
 		// rendering "unset" as an empty field rather than a dash or a zero —
 		// putting "—" in a date input silently clears the date on save.
 		"datetimeval": dateTimeValue,
-		"resettime":  resetTimeValue,
-		"gibval":  gibValue,
+		"resettime":   resetTimeValue,
+		"gibval":      gibValue,
 
 		"hour": func(t time.Time) string { return t.Format("01-02 15:04") },
 		"div":  func(a, b int) int { return a / b },
@@ -39,6 +39,7 @@ func templateFuncs() template.FuncMap {
 		// Nodes keep their own day/hour/minute and have no ResetSchedule,
 		// so they need the plain form.
 		"nextresetat": nextResetAtLabel,
+		"outboundip":  service.OutboundIPLabel,
 
 		// Plans: a blank one for the create form, and the reset day in words.
 		"emptyplan": func() *store.Plan { return &store.Plan{} },
@@ -49,7 +50,7 @@ func templateFuncs() template.FuncMap {
 				"Exit": e, "Kinds": page["Kinds"], "Methods": page["Methods"], "Nodes": page["Nodes"],
 			}
 		},
-		"plandesc":  planResetLabel,
+		"plandesc": planResetLabel,
 
 		// csrfField emits the hidden input that posts the CSRF token
 		// back to the server. The alternative — rendering {{ .CSRFToken }}

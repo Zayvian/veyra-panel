@@ -197,7 +197,15 @@ type xrayRouting struct {
 	Rules     []json.RawMessage
 	Outbounds []json.RawMessage
 	Unlock    []xrayUnlockRule
+	// DirectDomainStrategy is which IP family the direct outbound prefers for
+	// a site with both: one of xrayDomainStrategies, or empty for Xray's own
+	// default.
+	DirectDomainStrategy string
 }
+
+// xrayDomainStrategies are the freedom outbound domain strategies the panel
+// may ask for: prefer IPv6, prefer IPv4, IPv6 only.
+var xrayDomainStrategies = map[string]bool{"UseIPv6v4": true, "UseIPv4v6": true, "UseIPv6": true}
 
 // xrayUnlockRule sends connections to the named domains, and everything under
 // them, to one of the panel's outbounds.
@@ -236,6 +244,7 @@ func parseXrayFragment(raw json.RawMessage) ([]xrayInbound, xrayRouting, error) 
 		Routing   struct {
 			Rules []json.RawMessage `json:"rules"`
 		} `json:"routing"`
+		DirectDomainStrategy string `json:"direct_domain_strategy"`
 	}
 	if err := json.Unmarshal(raw, &frag); err != nil {
 		return nil, xrayRouting{}, fmt.Errorf("xray configuration: %w", err)
@@ -270,8 +279,12 @@ func parseXrayFragment(raw json.RawMessage) ([]xrayInbound, xrayRouting, error) 
 			return nil, xrayRouting{}, fmt.Errorf("xray unlock rule %d names no domain", i)
 		}
 	}
+	if d := frag.DirectDomainStrategy; d != "" && !xrayDomainStrategies[d] {
+		return nil, xrayRouting{}, fmt.Errorf("xray direct domain strategy %q is not supported", d)
+	}
 	return inbounds, xrayRouting{
 		Rules: frag.Routing.Rules, Outbounds: frag.Outbounds, Unlock: frag.Unlock,
+		DirectDomainStrategy: frag.DirectDomainStrategy,
 	}, nil
 }
 
@@ -363,8 +376,15 @@ func buildXrayConfig(inbounds []xrayInbound, routing xrayRouting, users map[stri
 	}
 	// direct first: Xray sends whatever no rule matches to the first outbound.
 	direct := map[string]any{"tag": "direct", "protocol": "freedom"}
-	if xrayDirectSettings != nil {
-		direct["settings"] = xrayDirectSettings
+	settings := map[string]any{}
+	for k, v := range xrayDirectSettings {
+		settings[k] = v
+	}
+	if routing.DirectDomainStrategy != "" {
+		settings["domainStrategy"] = routing.DirectDomainStrategy
+	}
+	if len(settings) > 0 {
+		direct["settings"] = settings
 	}
 	outbounds := []any{
 		direct,

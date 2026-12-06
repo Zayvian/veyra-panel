@@ -74,6 +74,7 @@ func (s *Server) renderNodesFull(w http.ResponseWriter, r *http.Request, code in
 		"NewToken":      newToken,
 		"EditID":        editID,
 		"BareIP":        bareIP,
+		"OutboundIPs":   service.OutboundIPChoices,
 		"CSRFToken":     s.csrf.csrfValue(r),
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -184,6 +185,9 @@ func (s *Server) updateNode(w http.ResponseWriter, r *http.Request) {
 	n.Name = strings.TrimSpace(r.FormValue("name"))
 	n.Address = strings.TrimSpace(r.FormValue("address"))
 	n.Country = strings.TrimSpace(r.FormValue("country"))
+	if r.Form.Has("outbound_ip") {
+		n.OutboundIP = r.FormValue("outbound_ip")
+	}
 	n.StatsResetDay = nodeStatsDayFromForm(r)
 	n.StatsResetHour, n.StatsResetMinute, err = nodeStatsTimeFromForm(r)
 	if err != nil {

@@ -113,8 +113,8 @@ type Node struct {
 	StatsUp          int64
 	StatsDown        int64
 	StatsLastResetAt *time.Time
-	ID        int64
-	Name      string
+	ID               int64
+	Name             string
 
 	// TokenHash is bcrypt of the join token, kept for nodes created before
 	// TokenSHA existed. TokenSHA is SHA-256 of the same token, hex, and is what
@@ -129,9 +129,14 @@ type Node struct {
 	// Address is what clients connect to — a domain, or a bare IP for Reality
 	// and Shadowsocks. It is not how the panel reaches the node: nodes dial the
 	// panel, so the panel never needs a route to them.
-	Address    string
-	Country    string
-	Enabled    bool
+	Address string
+	Country string
+	Enabled bool
+	// OutboundIP is which IP family the node prefers when a site it dials has
+	// both: "" for the core's default (IPv4 first), or one of the
+	// service.OutboundIP* values. Only outbound; how clients reach the node is
+	// Address's business.
+	OutboundIP string
 	LastSeenAt *time.Time
 	Version    string
 	CreatedAt  time.Time

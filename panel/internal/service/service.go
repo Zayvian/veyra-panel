@@ -336,6 +336,9 @@ func (s *Service) UpdateNode(n *store.Node) error {
 	if strings.TrimSpace(n.Address) == "" {
 		return invalid("node address is required")
 	}
+	if err := checkOutboundIP(n.OutboundIP); err != nil {
+		return err
+	}
 	// Whether this edit turns the node off decides whether the node has to be
 	// told. Renaming one must not: pushing a config rebuilds every listener and
 	// drops every live connection, which is a strange price for fixing a typo.
@@ -366,7 +369,7 @@ func (s *Service) UpdateNode(n *store.Node) error {
 			return err
 		}
 	}
-	if prev.Enabled != n.Enabled || renamed > 0 {
+	if prev.Enabled != n.Enabled || renamed > 0 || prev.OutboundIP != n.OutboundIP {
 		s.notify.ConfigChanged(n.ID)
 	}
 	// Everything here can move a listener on some *other* node. A relay forwards

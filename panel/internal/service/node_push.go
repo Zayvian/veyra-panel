@@ -78,7 +78,26 @@ func (s *Service) NodeConfig(nodeID int64) (*singbox.Config, error) {
 	if rules := policy.routeRules(relayTags, unlock.rules); len(rules) > 0 {
 		route = &singbox.ServerRoute{Rules: rules}
 	}
-	if unlock.dns != nil {
+
+	// Which IP family the node goes out on. The resolver it names has to
+	// exist, so a node with no DNS unlock gets the system resolver declared.
+	direct := singbox.Outbound{Type: "direct", Tag: "direct"}
+	dns := unlock.dns
+	if r := outboundIPResolver(node.OutboundIP); r != nil {
+		direct.DomainResolver = r
+		if dns == nil {
+			dns = &singbox.ServerDNS{
+				Servers: []singbox.ServerDNSServer{{Type: localDNS, Tag: localDNS}},
+				Final:   localDNS,
+			}
+		}
+	}
+	// With any DNS server declared, sing-box wants to be told which one
+	// outbounds resolve their own server names with.
+	if dns != nil {
+		if route == nil {
+			route = &singbox.ServerRoute{}
+		}
 		route.DefaultDomainResolver = localDNS
 	}
 
@@ -86,8 +105,8 @@ func (s *Service) NodeConfig(nodeID int64) (*singbox.Config, error) {
 		Log:      &singbox.Log{Level: "warn", Timestamp: true},
 		Inbounds: make([]singbox.Inbound, 0, len(inbounds)),
 		// direct first: it is where everything no rule routes goes.
-		Outbounds: append([]singbox.Outbound{{Type: "direct", Tag: "direct"}}, unlock.outbounds...),
-		DNS:       unlock.dns,
+		Outbounds: append([]singbox.Outbound{direct}, unlock.outbounds...),
+		DNS:       dns,
 		Route:     route,
 		Experimental: &singbox.Experimental{
 			ClashAPI: &singbox.ClashAPI{ExternalController: clashAPIAddr},
@@ -233,7 +252,12 @@ func (s *Service) NodeXrayConfig(nodeID int64, unlock bool) (json.RawMessage, er
 		Inbounds []json.RawMessage `json:"inbounds"`
 		xrayUnlockPart
 		Routing *routing `json:"routing,omitempty"`
-	}{Inbounds: out, xrayUnlockPart: part}
+		// DirectDomainStrategy is the node's outbound IP preference in Xray's
+		// spelling, for its direct outbound. A node too old to know the field
+		// ignores it and goes out IPv4 first, as before.
+		DirectDomainStrategy string `json:"direct_domain_strategy,omitempty"`
+	}{Inbounds: out, xrayUnlockPart: part,
+		DirectDomainStrategy: xrayDomainStrategy(node.OutboundIP)}
 	if len(rules) > 0 {
 		full.Routing = &routing{rules}
 	}
