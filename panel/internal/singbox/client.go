@@ -115,8 +115,11 @@ type Route struct {
 	DefaultDomainResolver *DomainResolver `json:"default_domain_resolver,omitempty"`
 }
 
+// DomainResolver names the DNS server to resolve with and, optionally, which
+// address family to use: prefer_ipv4, prefer_ipv6, ipv4_only or ipv6_only.
 type DomainResolver struct {
-	Server string `json:"server"`
+	Server   string `json:"server"`
+	Strategy string `json:"strategy,omitempty"`
 }
 
 // RouteRule matches a connection. A rule with an Action other than the default
