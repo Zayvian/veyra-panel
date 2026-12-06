@@ -221,10 +221,12 @@ func (a *xrayAPI) OnlineIPs(ctx context.Context, user string) (map[string]time.T
 // Connections already open are not affected: Xray has no way to close one
 // from outside.
 func (a *xrayAPI) BlockSources(ctx context.Context, ruleTag, user string, addrs []netip.Addr) error {
-	// RoutingRule { string tag = 1; repeated GeoIP source_geoip = 11;
+	// RoutingRule { string tag = 1; repeated IPRule source_ip = 11;
 	//               repeated string user_email = 7; string rule_tag = 19; }
-	// GeoIP { repeated CIDR cidr = 2; }  CIDR { bytes ip = 1; uint32 prefix = 2; }
-	var geoip []byte
+	// IPRule { CIDRRule custom = 2; }  CIDRRule { CIDR cidr = 1; }
+	// CIDR { bytes ip = 1; uint32 prefix = 2; }
+	// (xray.common.geodata, since Xray 26.x replaced the router's own GeoIP.)
+	var sources [][]byte
 	for _, addr := range addrs {
 		ip := addr.Unmap().AsSlice()
 		var cidr []byte
@@ -232,12 +234,18 @@ func (a *xrayAPI) BlockSources(ctx context.Context, ruleTag, user string, addrs 
 		cidr = protowire.AppendBytes(cidr, ip)
 		cidr = protowire.AppendTag(cidr, 2, protowire.VarintType)
 		cidr = protowire.AppendVarint(cidr, uint64(len(ip)*8))
-		geoip = appendMessage(geoip, 2, cidr)
+		var cidrRule []byte
+		cidrRule = appendMessage(cidrRule, 1, cidr)
+		var ipRule []byte
+		ipRule = appendMessage(ipRule, 2, cidrRule)
+		sources = append(sources, ipRule)
 	}
 	var rule []byte
 	rule = appendString(rule, 1, xrayBlockOutbound)
 	rule = appendString(rule, 7, user)
-	rule = appendMessage(rule, 11, geoip)
+	for _, src := range sources {
+		rule = appendMessage(rule, 11, src)
+	}
 	rule = appendString(rule, 19, ruleTag)
 
 	// router.Config { repeated RoutingRule rule = 2; }
@@ -259,9 +267,10 @@ func (a *xrayAPI) BlockSources(ctx context.Context, ruleTag, user string, addrs 
 // to any of suffixes, or a name under one, to outbound. The domain is the one
 // sniffing found, so the inbounds must sniff.
 func (a *xrayAPI) AddDomainRule(ctx context.Context, ruleTag, outbound string, suffixes []string) error {
-	// RoutingRule { string tag = 1; repeated Domain domain = 2; string rule_tag = 19; }
-	// Domain { Type type = 1; string value = 2; }, where Type Domain = 2 is
-	// the suffix match a "domain:" entry in a configuration file makes.
+	// RoutingRule { string tag = 1; repeated DomainRule domain = 2; string rule_tag = 19; }
+	// DomainRule { Domain custom = 2; }  Domain { Type type = 1; string value = 2; },
+	// where Type Domain = 2 is the suffix match a "domain:" entry in a
+	// configuration file makes (xray.common.geodata, since Xray 26.x).
 	var rule []byte
 	rule = appendString(rule, 1, outbound)
 	for _, d := range suffixes {
@@ -269,7 +278,9 @@ func (a *xrayAPI) AddDomainRule(ctx context.Context, ruleTag, outbound string, s
 		dom = protowire.AppendTag(dom, 1, protowire.VarintType)
 		dom = protowire.AppendVarint(dom, 2)
 		dom = appendString(dom, 2, d)
-		rule = appendMessage(rule, 2, dom)
+		var domRule []byte
+		domRule = appendMessage(domRule, 2, dom)
+		rule = appendMessage(rule, 2, domRule)
 	}
 	rule = appendString(rule, 19, ruleTag)
 

@@ -62,7 +62,7 @@ jobs:
         working-directory: veyra/node
         run: |
           . ./xray.lock
-          GOBIN="$RUNNER_TEMP/xray" go install "github.com/xtls/xray-core/main@$XRAY_MODULE"
+          GOTOOLCHAIN="go$XRAY_GO" GOBIN="$RUNNER_TEMP/xray" go install "github.com/xtls/xray-core/main@$XRAY_MODULE"
           mv "$RUNNER_TEMP/xray/main" "$RUNNER_TEMP/xray/xray"
           v=$("$RUNNER_TEMP/xray/xray" version)
           case "$v" in "Xray $XRAY_VERSION "*) ;; *) echo "$v" >&2; exit 1 ;; esac
