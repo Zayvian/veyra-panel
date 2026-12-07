@@ -3,6 +3,7 @@ package service
 import (
 	"encoding/json"
 	"errors"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -19,17 +20,20 @@ func setOutboundIP(t *testing.T, svc *Service, nodeID int64, v string) error {
 	return svc.UpdateNode(n)
 }
 
-// The default sends nothing new: a node nobody touched gets the config it
-// always did.
-func TestOutboundIPDefaultChangesNothing(t *testing.T) {
+// The default prefers IPv4, for nodes that predate the setting too.
+func TestOutboundIPDefaultPrefersIPv4(t *testing.T) {
 	svc, nodeID := editFixture(t)
 	mustInbound(t, svc, nodeID, InboundSpec{Protocol: store.ProtoShadowsocks, Port: 8388})
 	cfg, err := svc.NodeConfig(nodeID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.DNS != nil || cfg.Route != nil || cfg.Outbounds[0].DomainResolver != nil {
+	r := cfg.Outbounds[0].DomainResolver
+	if r == nil || r.Strategy != "prefer_ipv4" || cfg.DNS == nil || cfg.Route.DefaultDomainResolver != localDNS {
 		t.Fatalf("default node got DNS %+v, route %+v, direct %+v", cfg.DNS, cfg.Route, cfg.Outbounds[0])
+	}
+	if len(cfg.Route.Rules) != 0 {
+		t.Fatalf("default node got rules %+v", cfg.Route.Rules)
 	}
 }
 
@@ -97,8 +101,8 @@ func TestOutboundIPReachesXray(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(raw), "direct_domain_strategy") {
-		t.Fatalf("default node sent a strategy: %s", raw)
+	if !strings.Contains(string(raw), `"direct_domain_strategy":"UseIPv4v6"`) {
+		t.Fatalf("default node does not prefer IPv4: %s", raw)
 	}
 	if err := setOutboundIP(t, svc, node, OutboundIPPreferIPv6); err != nil {
 		t.Fatal(err)
@@ -109,5 +113,53 @@ func TestOutboundIPReachesXray(t *testing.T) {
 	}
 	if !strings.Contains(string(raw), `"direct_domain_strategy":"UseIPv6v4"`) {
 		t.Fatalf("xray part lacks the strategy: %s", raw)
+	}
+}
+
+// IPv4-only sites go through the chosen exit: resolve both families, then
+// whatever has no IPv6 address to the exit. A DNS-unlocked site is let
+// through first, so its unlock addresses are not re-resolved away.
+func TestIPv4ExitRoutesSitesWithoutIPv6(t *testing.T) {
+	svc, hk := editFixture(t)
+	mustInbound(t, svc, hk, InboundSpec{Protocol: store.ProtoShadowsocks, Port: 8388})
+	proxy, err := svc.SaveExit(Exit{Name: "v4", Kind: ExitSOCKS, Server: "192.0.2.1", Port: 1080})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dns, err := svc.SaveExit(Exit{Name: "dns", Kind: ExitDNS, Server: "192.0.2.53", Port: 53})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.SetNodeIPv4Exit(hk, dns.ID); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("a DNS exit was accepted: %v", err)
+	}
+	if err := svc.SetNodeUnlock(hk, []UnlockRule{{ExitID: dns.ID, Domains: []string{"netflix.com"}}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.SetNodeIPv4Exit(hk, proxy.ID); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := svc.NodeConfig(hk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := json.Marshal(cfg.Route.Rules)
+	want := `{"domain_suffix":["netflix.com"],"action":"route","outbound":"direct"},` +
+		`{"action":"resolve","server":"local","strategy":"prefer_ipv6"},` +
+		`{"ip_cidr":["::/0"],"invert":true,"action":"route","outbound":"unlock-` +
+		strconv.FormatInt(proxy.ID, 10) + `"}]`
+	if !strings.HasSuffix(string(raw), want) {
+		t.Fatalf("rules:\n%s\nwant suffix\n%s", raw, want)
+	}
+	if err := svc.DeleteExit(proxy.ID); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("deleting the IPv4 exit in use: %v", err)
+	}
+	if err := svc.SetNodeIPv4Exit(hk, 0); err != nil {
+		t.Fatal(err)
+	}
+	cfg, _ = svc.NodeConfig(hk)
+	raw, _ = json.Marshal(cfg)
+	if strings.Contains(string(raw), "invert") {
+		t.Fatalf("cleared IPv4 exit still routed: %s", raw)
 	}
 }

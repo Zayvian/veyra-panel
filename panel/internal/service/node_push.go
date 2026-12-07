@@ -140,7 +140,7 @@ func (s *Service) NodeConfig(nodeID int64) (*singbox.Config, error) {
 	// loopback SOCKS listener, so its exits and DNS are configured once, here.
 	// Added whenever there is something to hand over: a node that cannot take
 	// Xray's part of it just leaves the port idle.
-	if !unlock.empty() && hasXrayInbound(inbounds) {
+	if len(unlock.domains) > 0 && hasXrayInbound(inbounds) {
 		taken := map[int]bool{}
 		for _, in := range cfg.Inbounds {
 			taken[in.ListenPort] = true

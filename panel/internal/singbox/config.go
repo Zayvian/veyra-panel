@@ -76,6 +76,11 @@ type ServerRouteRule struct {
 	DomainKeyword []string `json:"domain_keyword,omitempty"`
 	Port          []int    `json:"port,omitempty"`
 	Network       []string `json:"network,omitempty"`
+	// IPCIDR matches the destination address, or, for a domain, the
+	// addresses an earlier "resolve" rule found for it.
+	IPCIDR []string `json:"ip_cidr,omitempty"`
+	// Invert makes the rule match whatever its matchers do not.
+	Invert bool `json:"invert,omitempty"`
 
 	Action  string   `json:"action"`
 	Sniffer []string `json:"sniffer,omitempty"`
@@ -88,6 +93,8 @@ type ServerRouteRule struct {
 	// with. The connection carries on to the rules below with the address it
 	// got, which is how a DNS unlock exit works.
 	Server string `json:"server,omitempty"`
+	// Strategy is which families action "resolve" looks up.
+	Strategy string `json:"strategy,omitempty"`
 }
 
 type Log struct {

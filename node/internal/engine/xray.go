@@ -204,8 +204,8 @@ type xrayRouting struct {
 }
 
 // xrayDomainStrategies are the freedom outbound domain strategies the panel
-// may ask for: prefer IPv6, prefer IPv4, IPv6 only.
-var xrayDomainStrategies = map[string]bool{"UseIPv6v4": true, "UseIPv4v6": true, "UseIPv6": true}
+// may ask for: prefer IPv6, prefer IPv4, IPv6 only, IPv4 only.
+var xrayDomainStrategies = map[string]bool{"UseIPv6v4": true, "UseIPv4v6": true, "UseIPv6": true, "UseIPv4": true}
 
 // xrayUnlockRule sends connections to the named domains, and everything under
 // them, to one of the panel's outbounds.

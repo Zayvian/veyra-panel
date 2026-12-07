@@ -248,6 +248,7 @@ func (s *Server) renderNodeUnlock(w http.ResponseWriter, r *http.Request, nodeID
 	data := map[string]any{
 		"Node":      node,
 		"Exits":     exits,
+		"IPv4Exit":  u.IPv4Exits[nodeID],
 		"Services":  service.UnlockServices(),
 		"OldXray":   oldXray,
 		"Saved":     saved,
@@ -294,6 +295,17 @@ func (s *Server) setNodeUnlock(w http.ResponseWriter, r *http.Request) {
 	if err := s.svc.SetNodeUnlock(id, rules); err != nil {
 		s.fail(w, r, err)
 		return
+	}
+	if r.Form.Has("ipv4_exit") {
+		exitID, err := strconv.ParseInt(r.FormValue("ipv4_exit"), 10, 64)
+		if err != nil {
+			s.errorBanner(w, http.StatusBadRequest, "bad exit id")
+			return
+		}
+		if err := s.svc.SetNodeIPv4Exit(id, exitID); err != nil {
+			s.fail(w, r, err)
+			return
+		}
 	}
 	s.renderNodeUnlock(w, r, id, http.StatusOK, "已保存，正在推送到节点")
 }

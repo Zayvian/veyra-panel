@@ -102,7 +102,7 @@ func TestPolicyReachesThePushedConfig(t *testing.T) {
 	if err != nil {
 		t.Fatalf("config: %v", err)
 	}
-	if cfg.Route != nil {
+	if cfg.Route != nil && len(cfg.Route.Rules) > 0 {
 		t.Error("a node with no policy was sent routing rules")
 	}
 
