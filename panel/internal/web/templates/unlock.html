@@ -225,7 +225,7 @@ document.body.addEventListener('htmx:afterSwap', initExitForms);
       </select></label>
     <p class="dim" style="margin:.6rem 0 0;font-size:.8rem">
       节点先查目标的地址：有 IPv6 的照常从本机出去，只有 IPv4 的（以及客户端直接连 IPv4 地址的）从选中的出口出去。
-      适合 IPv6 独享、IPv4 是共享 NAT 或没有 IPv4 的机器。上面勾选的服务仍然优先。目前只对 sing-box 入站生效，Xray 入站照常直连。
+      适合 IPv6 独享、IPv4 是共享 NAT 或没有 IPv4 的机器。上面勾选的服务仍然优先。Xray 入站需要节点升级到新版本才生效（旧节点上 Xray 入站照常直连）。
     </p>
   </div>
   <div class="card">

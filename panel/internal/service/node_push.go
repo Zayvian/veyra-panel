@@ -140,7 +140,7 @@ func (s *Service) NodeConfig(nodeID int64) (*singbox.Config, error) {
 	// loopback SOCKS listener, so its exits and DNS are configured once, here.
 	// Added whenever there is something to hand over: a node that cannot take
 	// Xray's part of it just leaves the port idle.
-	if len(unlock.domains) > 0 && hasXrayInbound(inbounds) {
+	if (len(unlock.domains) > 0 || unlock.ipv4Exit) && hasXrayInbound(inbounds) {
 		taken := map[int]bool{}
 		for _, in := range cfg.Inbounds {
 			taken[in.ListenPort] = true
@@ -208,9 +208,14 @@ func (s *Service) NodeXrayConfig(nodeID int64, unlock bool) (json.RawMessage, er
 				continue
 			}
 			part.Outbounds = []json.RawMessage{xrayBridgeOutbound(in.ListenPort)}
-			part.Unlock = []xrayUnlockRule{{
-				DomainSuffix: dedupe(plan.domains), Outbound: xrayUnlockOutbound,
-			}}
+			if len(plan.domains) > 0 {
+				part.Unlock = []xrayUnlockRule{{
+					DomainSuffix: dedupe(plan.domains), Outbound: xrayUnlockOutbound,
+				}}
+			}
+			if plan.ipv4Exit {
+				part.UnlockAll = xrayUnlockOutbound
+			}
 			// The unlock rule matches on the sniffed name, so Xray has to
 			// sniff whether or not the policy needs it — and QUIC as well, as
 			// sing-box does for the same rules.

@@ -163,3 +163,43 @@ func TestIPv4ExitRoutesSitesWithoutIPv6(t *testing.T) {
 		t.Fatalf("cleared IPv4 exit still routed: %s", raw)
 	}
 }
+
+// Xray cannot tell IPv4-only sites apart, so with an IPv4 exit its inbounds
+// hand everything to sing-box over the bridge.
+func TestIPv4ExitHandsXrayEverything(t *testing.T) {
+	svc, node, _ := relayFixture(t)
+	mustInbound(t, svc, node, InboundSpec{Protocol: store.ProtoVLESS, Core: store.CoreXray,
+		Port: 8443, Handshake: "www.example.com:8443"})
+	proxy, err := svc.SaveExit(Exit{Name: "v4", Kind: ExitSOCKS, Server: "192.0.2.1", Port: 1080})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.SetNodeIPv4Exit(node, proxy.ID); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := svc.NodeConfig(node)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bridged := false
+	for _, in := range cfg.Inbounds {
+		bridged = bridged || in.Tag == xrayBridgeTag
+	}
+	if !bridged {
+		t.Fatalf("no bridge for Xray: %+v", cfg.Inbounds)
+	}
+	raw, err := svc.NodeXrayConfig(node, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(raw)
+	if !strings.Contains(s, `"unlock_all":"veyra-unlock"`) || strings.Contains(s, `"unlock":[`) ||
+		!strings.Contains(s, `"tag":"veyra-unlock"`) {
+		t.Fatalf("xray part: %s", raw)
+	}
+	// A node that cannot take the unlock routing gets none of it.
+	raw, _ = svc.NodeXrayConfig(node, false)
+	if strings.Contains(string(raw), "unlock") {
+		t.Fatalf("old node got unlock routing: %s", raw)
+	}
+}

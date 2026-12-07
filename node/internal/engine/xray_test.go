@@ -671,3 +671,63 @@ func TestXrayDirectDomainStrategy(t *testing.T) {
 		t.Fatal("an unknown strategy was accepted")
 	}
 }
+
+// unlock_all hands every connection on the panel's inbounds to the bridge, and
+// still only behind the address limit.
+func TestXrayUnlockAllStaysBehindTheAddressLimit(t *testing.T) {
+	e := xrayEngine(t)
+	ctx := context.Background()
+	echo := echoServer(t)
+	port := freePort(t)
+	frag := fmt.Sprintf(`{"inbounds":[{"tag":"vx","protocol":"vless","listen":"127.0.0.1","port":%d,
+		"settings":{"clients":[],"decryption":"none"}}],
+		"outbounds":[{"tag":"veyra-unlock","protocol":"freedom","settings":{"redirect":%q,
+			"finalRules":[{"action":"allow","ip":["127.0.0.0/8"]}]}}],
+		"unlock_all":"veyra-unlock"}`, port, echo)
+	if err := e.ApplyConfig(ctx, configWithShadowsocks(t, freePort(t)), json.RawMessage(frag)); err != nil {
+		t.Fatal(err)
+	}
+	users := proto.UsersData{
+		ByTag:      map[string][]proto.User{"vx": {{Name: "alice", UUID: aliceID}}},
+		StatsUsers: []string{"alice"},
+		IPLimits:   map[string]int{"alice": 1},
+	}
+	if err := e.UpdateUsers(ctx, users); err != nil {
+		t.Fatal(err)
+	}
+	first := xrayClientFrom(t, port, aliceID, "127.0.0.2")
+	second := xrayClientFrom(t, port, aliceID, "127.0.0.3")
+
+	// Any site at all goes to the bridge, which here is the echo server.
+	if err := roundTrip(first, "anything.invalid:443", 10); err != nil {
+		t.Fatalf("a site through unlock_all: %v", err)
+	}
+
+	held := openTunnel(t, first, echo)
+	defer held.Close()
+	if err := echoOver(held, 10); err != nil {
+		t.Fatal(err)
+	}
+	late := openTunnel(t, second, echo)
+	if err := echoOver(late, 10); err != nil {
+		t.Fatal(err)
+	}
+	if counts, _, _ := e.EnforceIPLimits(ctx); counts["alice"] != 2 {
+		t.Fatalf("alice's addresses = %d, want 2", counts["alice"])
+	}
+	late.Close()
+
+	if err := roundTrip(second, "anything.invalid:443", 10); err == nil {
+		t.Fatal("the address over the limit still gets through unlock_all")
+	}
+	if err := roundTrip(first, "anything.invalid:443", 10); err != nil {
+		t.Fatalf("unlock_all is gone after the limit rule went in: %v", err)
+	}
+}
+
+func TestXrayUnlockAllNeedsItsOutbound(t *testing.T) {
+	if _, _, err := parseXrayFragment(json.RawMessage(
+		`{"inbounds":[],"unlock_all":"veyra-unlock"}`)); err == nil {
+		t.Fatal("unlock_all to an outbound the panel did not send was accepted")
+	}
+}

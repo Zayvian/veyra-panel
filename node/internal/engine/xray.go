@@ -197,6 +197,12 @@ type xrayRouting struct {
 	Rules     []json.RawMessage
 	Outbounds []json.RawMessage
 	Unlock    []xrayUnlockRule
+	// UnlockAll, when set, is the outbound every connection on the panel's
+	// inbounds goes to after the address-limit rules: the bridge to
+	// sing-box, so that sing-box routes Xray's traffic exactly as its own.
+	// Kept with the unlock rules, behind every limit rule, for the same
+	// reason they are.
+	UnlockAll string
 	// DirectDomainStrategy is which IP family the direct outbound prefers for
 	// a site with both: one of xrayDomainStrategies, or empty for Xray's own
 	// default.
@@ -245,6 +251,7 @@ func parseXrayFragment(raw json.RawMessage) ([]xrayInbound, xrayRouting, error) 
 			Rules []json.RawMessage `json:"rules"`
 		} `json:"routing"`
 		DirectDomainStrategy string `json:"direct_domain_strategy"`
+		UnlockAll            string `json:"unlock_all"`
 	}
 	if err := json.Unmarshal(raw, &frag); err != nil {
 		return nil, xrayRouting{}, fmt.Errorf("xray configuration: %w", err)
@@ -279,12 +286,15 @@ func parseXrayFragment(raw json.RawMessage) ([]xrayInbound, xrayRouting, error) 
 			return nil, xrayRouting{}, fmt.Errorf("xray unlock rule %d names no domain", i)
 		}
 	}
+	if frag.UnlockAll != "" && !seen[frag.UnlockAll] {
+		return nil, xrayRouting{}, fmt.Errorf("xray unlock_all: no outbound %q", frag.UnlockAll)
+	}
 	if d := frag.DirectDomainStrategy; d != "" && !xrayDomainStrategies[d] {
 		return nil, xrayRouting{}, fmt.Errorf("xray direct domain strategy %q is not supported", d)
 	}
 	return inbounds, xrayRouting{
 		Rules: frag.Routing.Rules, Outbounds: frag.Outbounds, Unlock: frag.Unlock,
-		DirectDomainStrategy: frag.DirectDomainStrategy,
+		DirectDomainStrategy: frag.DirectDomainStrategy, UnlockAll: frag.UnlockAll,
 	}, nil
 }
 
@@ -913,7 +923,7 @@ func (x *xrayCore) setBlocks(ctx context.Context, over map[string]map[string]boo
 			adding = true
 		}
 	}
-	if adding && len(x.routing.Unlock) > 0 {
+	if adding && (len(x.routing.Unlock) > 0 || x.routing.UnlockAll != "") {
 		if err := x.removeUnlockRules(ctx, api); err != nil {
 			x.log.Warn("take unlock rules out to add a limit rule", "error", err)
 		}
@@ -947,14 +957,25 @@ func (x *xrayCore) addUnlockRules(api *xrayAPI) error {
 			return err
 		}
 	}
+	if x.routing.UnlockAll != "" {
+		if err := api.AddInboundRule(ctx, xrayUnlockAllTag, x.routing.UnlockAll, inboundTags(x.inbounds)); err != nil {
+			return err
+		}
+	}
 	return nil
 }
+
+// xrayUnlockAllTag names the rule that hands everything left to sing-box.
+const xrayUnlockAllTag = "veyra-unlock:all"
 
 func (x *xrayCore) removeUnlockRules(ctx context.Context, api *xrayAPI) error {
 	for i := range x.routing.Unlock {
 		if err := api.RemoveRule(ctx, xrayUnlockRuleTag(i)); err != nil {
 			return err
 		}
+	}
+	if x.routing.UnlockAll != "" {
+		return api.RemoveRule(ctx, xrayUnlockAllTag)
 	}
 	return nil
 }
