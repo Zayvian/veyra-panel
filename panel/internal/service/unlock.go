@@ -618,6 +618,10 @@ type unlockPlan struct {
 	// hand to sing-box (see bridge).
 	domains []string
 
+	// ipv4Exit says the node sends IPv4-only sites through an exit. Xray
+	// cannot tell those apart itself, so it hands sing-box everything.
+	ipv4Exit bool
+
 	// exitInbounds are the listeners this node serves as an ExitNode for
 	// others. Exempt from the rules, like relays: what arrives on one has
 	// been routed already, and routing it again could send it straight back.
@@ -750,6 +754,7 @@ func (s *Service) unlockFor(node *store.Node) (unlockPlan, error) {
 					}
 				}
 				plan.rules = append(plan.rules, ipv4ExitRules(out.Tag, dnsDomains)...)
+				plan.ipv4Exit = true
 			}
 		}
 	}
@@ -874,6 +879,10 @@ func xrayBridgePort(taken map[int]bool) int {
 type xrayUnlockPart struct {
 	Outbounds []json.RawMessage `json:"outbounds,omitempty"`
 	Unlock    []xrayUnlockRule  `json:"unlock,omitempty"`
+	// UnlockAll hands every connection to the bridge, behind the address
+	// limit, so sing-box's IPv4-exit rules apply to Xray's inbounds too. A
+	// node too old to know it ignores it and keeps the domain rules above.
+	UnlockAll string `json:"unlock_all,omitempty"`
 }
 
 type xrayUnlockRule struct {

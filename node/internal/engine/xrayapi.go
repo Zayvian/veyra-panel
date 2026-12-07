@@ -294,6 +294,34 @@ func (a *xrayAPI) AddDomainRule(ctx context.Context, ruleTag, outbound string, s
 	return err
 }
 
+// AddInboundRule appends a routing rule named ruleTag that sends every TCP and
+// UDP connection arriving on the named inbounds to outbound.
+func (a *xrayAPI) AddInboundRule(ctx context.Context, ruleTag, outbound string, inbounds []string) error {
+	// RoutingRule { string tag = 1; repeated string inbound_tag = 8;
+	//   repeated xray.common.net.Network networks = 13; string rule_tag = 19; }
+	// Network { TCP = 2; UDP = 3; }, packed as proto3 repeated enums are.
+	var rule []byte
+	rule = appendString(rule, 1, outbound)
+	for _, tag := range inbounds {
+		rule = appendString(rule, 8, tag)
+	}
+	var nets []byte
+	nets = protowire.AppendVarint(nets, 2)
+	nets = protowire.AppendVarint(nets, 3)
+	rule = protowire.AppendTag(rule, 13, protowire.BytesType)
+	rule = protowire.AppendBytes(rule, nets)
+	rule = appendString(rule, 19, ruleTag)
+
+	var cfg []byte
+	cfg = appendMessage(cfg, 2, rule)
+	var req []byte
+	req = appendMessage(req, 1, typedMessage(xrayRouterConfig, cfg))
+	req = protowire.AppendTag(req, 2, protowire.VarintType)
+	req = protowire.AppendVarint(req, 1)
+	_, err := a.call(ctx, xrayRoutingService+"AddRule", req)
+	return err
+}
+
 // RemoveRule removes the routing rule named ruleTag. One that is not there is
 // already removed.
 func (a *xrayAPI) RemoveRule(ctx context.Context, ruleTag string) error {
