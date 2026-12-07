@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -130,6 +131,9 @@ type UnlockRule struct {
 type Unlock struct {
 	Exits []Exit                 `json:"exits,omitempty"`
 	Nodes map[int64][]UnlockRule `json:"nodes,omitempty"`
+	// IPv4Exits sends, per node id, every site that cannot be reached over
+	// IPv6 out through one exit (see ipv4ExitRules).
+	IPv4Exits map[int64]int64 `json:"ipv4_exits,omitempty"`
 }
 
 // Exit finds an exit by id.
@@ -151,6 +155,11 @@ func (u Unlock) UsedBy(id int64) []int64 {
 				out = append(out, nodeID)
 				break
 			}
+		}
+	}
+	for nodeID, exitID := range u.IPv4Exits {
+		if exitID == id && !slices.Contains(out, nodeID) {
+			out = append(out, nodeID)
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
@@ -615,8 +624,6 @@ type unlockPlan struct {
 	exitInbounds []singbox.Inbound
 }
 
-func (p unlockPlan) empty() bool { return len(p.rules) == 0 }
-
 // ReservedTagPrefix starts the tags of the listeners the panel adds to a
 // node's configuration itself: an exit's, and the Xray bridge. An inbound
 // may not take one.
@@ -678,6 +685,7 @@ func (s *Service) unlockFor(node *store.Node) (unlockPlan, error) {
 	}
 
 	seen := map[int64]bool{}
+	var dnsDomains []string
 	for _, r := range u.Nodes[node.ID] {
 		e, ok := u.Exit(r.ExitID)
 		if !ok {
@@ -724,8 +732,92 @@ func (s *Service) unlockFor(node *store.Node) (unlockPlan, error) {
 		}
 		seen[e.ID] = true
 		plan.domains = append(plan.domains, domains...)
+		if e.Kind == ExitDNS {
+			dnsDomains = append(dnsDomains, domains...)
+		}
+	}
+
+	if id := u.IPv4Exits[node.ID]; id != 0 {
+		if e, ok := u.Exit(id); ok && e.Kind != ExitDNS {
+			if out, ok := exitOutbound(e, byID); ok {
+				if !seen[e.ID] {
+					plan.outbounds = append(plan.outbounds, out)
+				}
+				if plan.dns == nil {
+					plan.dns = &singbox.ServerDNS{
+						Servers: []singbox.ServerDNSServer{{Type: localDNS, Tag: localDNS}},
+						Final:   localDNS,
+					}
+				}
+				plan.rules = append(plan.rules, ipv4ExitRules(out.Tag, dnsDomains)...)
+			}
+		}
 	}
 	return plan, nil
+}
+
+// ipv4ExitRules send every connection whose destination has no IPv6 address
+// out through outbound, and leave the rest to the rules after them.
+//
+// The destination is looked up first, both families: a site with an AAAA
+// record is one this node can reach itself, whichever family it then dials.
+// What has none — an IPv4-only site, or a client dialling an IPv4 address —
+// matches the inverted "::/0" and goes to the exit.
+//
+// A site a DNS unlock already resolved is let through untouched: its
+// addresses are the unlock service's, which are IPv4, and re-resolving would
+// undo the unlock.
+func ipv4ExitRules(outbound string, dnsUnlocked []string) []singbox.ServerRouteRule {
+	var rules []singbox.ServerRouteRule
+	if len(dnsUnlocked) > 0 {
+		rules = append(rules, singbox.ServerRouteRule{
+			DomainSuffix: dnsUnlocked, Action: "route", Outbound: "direct",
+		})
+	}
+	return append(rules,
+		singbox.ServerRouteRule{Action: "resolve", Server: localDNS, Strategy: "prefer_ipv6"},
+		singbox.ServerRouteRule{IPCIDR: []string{"::/0"}, Invert: true, Action: "route", Outbound: outbound},
+	)
+}
+
+// SetNodeIPv4Exit sends the node's IPv4-only sites out through an exit, or,
+// with exitID 0, back out of the node's own IPv4.
+func (s *Service) SetNodeIPv4Exit(nodeID, exitID int64) error {
+	if _, err := s.st.Node(nodeID); err != nil {
+		return err
+	}
+	u, err := s.Unlock()
+	if err != nil {
+		return err
+	}
+	if exitID != 0 {
+		e, ok := u.Exit(exitID)
+		if !ok {
+			return invalid("没有这个出口")
+		}
+		if e.Kind == ExitDNS {
+			return invalid("DNS 解锁不能当 IPv4 出口")
+		}
+		if e.Kind == ExitNode && e.NodeID == nodeID {
+			return invalid("出口 %s 就是这台节点自己", e.Name)
+		}
+	}
+	if u.IPv4Exits[nodeID] == exitID {
+		return nil
+	}
+	if exitID == 0 {
+		delete(u.IPv4Exits, nodeID)
+	} else {
+		if u.IPv4Exits == nil {
+			u.IPv4Exits = map[int64]int64{}
+		}
+		u.IPv4Exits[nodeID] = exitID
+	}
+	if err := s.saveUnlock(u); err != nil {
+		return err
+	}
+	s.notify.ConfigChanged(nodeID)
+	return nil
 }
 
 // exitOutbound is the outbound that reaches a proxy exit. ok is false for an

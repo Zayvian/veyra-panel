@@ -129,8 +129,9 @@ func TestUnlockRoutesChosenSitesThroughTheirExits(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg, _ = svc.NodeConfig(hk)
-	if len(cfg.Outbounds) != 1 || cfg.DNS != nil || cfg.Route == nil ||
-		len(cfg.Route.Rules) != 2 || cfg.Route.DefaultDomainResolver != "" {
+	// Only the system resolver the default prefer_ipv4 preference needs is left.
+	if len(cfg.Outbounds) != 1 || cfg.DNS == nil || len(cfg.DNS.Servers) != 1 || cfg.Route == nil ||
+		len(cfg.Route.Rules) != 2 {
 		t.Errorf("after clearing: outbounds %+v, dns %+v, route %+v", cfg.Outbounds, cfg.DNS, cfg.Route)
 	}
 	if err := svc.DeleteExit(us.ID); err != nil {
