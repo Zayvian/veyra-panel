@@ -246,27 +246,27 @@ const MaxRenewDays = 3650
 const MaxRenewMonths = 120
 
 // RenewUser is what a payment turns into: the account extended by days from
-// its current expiry or now, whichever is later, switched back on, and with
-// resetTraffic its counter zeroed. See store.RenewUser for the details.
-func (s *Service) RenewUser(id int64, days int, resetTraffic bool) (*store.User, error) {
+// its current expiry or now, whichever is later, and switched back on; a lapsed
+// account also starts from zero used traffic. See store.RenewUser for the details.
+func (s *Service) RenewUser(id int64, days int) (*store.User, error) {
 	if days < 1 || days > MaxRenewDays {
 		return nil, invalid("renewal must be between 1 and %d days", MaxRenewDays)
 	}
-	return s.renew(id, 0, days, resetTraffic)
+	return s.renew(id, 0, days)
 }
 
 // RenewUserMonths is RenewUser by calendar months: 12-04 plus one month is
 // 01-04, however long December is. A month-end date the target month does not
 // have lands on its last day.
-func (s *Service) RenewUserMonths(id int64, months int, resetTraffic bool) (*store.User, error) {
+func (s *Service) RenewUserMonths(id int64, months int) (*store.User, error) {
 	if months < 1 || months > MaxRenewMonths {
 		return nil, invalid("renewal must be between 1 and %d months", MaxRenewMonths)
 	}
-	return s.renew(id, months, 0, resetTraffic)
+	return s.renew(id, months, 0)
 }
 
-func (s *Service) renew(id int64, months, days int, resetTraffic bool) (*store.User, error) {
-	if err := s.st.RenewUser(id, months, days, resetTraffic, time.Now()); err != nil {
+func (s *Service) renew(id int64, months, days int) (*store.User, error) {
+	if err := s.st.RenewUser(id, months, days, time.Now()); err != nil {
 		return nil, err
 	}
 	// Renewing can bring an expired, disabled or exhausted account back, and the

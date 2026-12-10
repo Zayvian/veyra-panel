@@ -379,12 +379,14 @@ func (s *Server) renewUser(w http.ResponseWriter, r *http.Request) {
 		s.errorBanner(w, http.StatusBadRequest, "renewal must be a whole number of months or days")
 		return
 	}
-	reset := r.FormValue("reset_traffic") != ""
+	// Whether used traffic is zeroed follows from the renewal itself (only a
+	// lapsed account starts over); a reset_traffic field from an old page is
+	// ignored.
 	switch unit {
 	case "month":
-		_, err = s.svc.RenewUserMonths(id, n, reset)
+		_, err = s.svc.RenewUserMonths(id, n)
 	case "day":
-		_, err = s.svc.RenewUser(id, n, reset)
+		_, err = s.svc.RenewUser(id, n)
 	default:
 		s.errorBanner(w, http.StatusBadRequest, "renewal unit must be month or day")
 		return

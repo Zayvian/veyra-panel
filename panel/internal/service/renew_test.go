@@ -33,7 +33,7 @@ func TestRenewUser(t *testing.T) {
 				t.Fatal(err)
 			}
 			before := time.Now()
-			got, err := svc.RenewUser(u.ID, tc.days, false)
+			got, err := svc.RenewUser(u.ID, tc.days)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -82,24 +82,28 @@ func TestRenewUserReenablesAndResetsTraffic(t *testing.T) {
 	spy := &spyNotifier{}
 	svc.SetNotifier(spy)
 
-	// Without the reset the usage stays.
-	got, err := svc.RenewUser(u.ID, 30, false)
+	// Renewing a lapsed account starts it from zero.
+	got, err := svc.RenewUser(u.ID, 30)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !got.Enabled {
 		t.Fatal("renewal did not re-enable the account")
 	}
-	if got.TrafficUsed == 0 {
-		t.Fatal("renewal without reset zeroed the counter")
+	if got.TrafficUsed != 0 || got.TrafficUp != 0 || got.TrafficDown != 0 {
+		t.Fatalf("lapsed renewal did not zero the counter: %+v", got)
 	}
 
-	got, err = svc.RenewUser(u.ID, 30, true)
+	// An early renewal leaves the running cycle alone.
+	if _, err := svc.Store().AddTraffic(n.ID, 0, map[int64][2]int64{u.ID: {100, 100}}); err != nil {
+		t.Fatal(err)
+	}
+	got, err = svc.RenewUser(u.ID, 30)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.TrafficUsed != 0 || got.TrafficUp != 0 || got.TrafficDown != 0 {
-		t.Fatalf("counter not zeroed: %+v", got)
+	if got.TrafficUsed == 0 {
+		t.Fatal("early renewal zeroed the counter")
 	}
 	if !got.Active(time.Now()) {
 		t.Fatal("renewed account is not active")
@@ -119,7 +123,7 @@ func TestRenewUserWithoutExpiryKeepsNone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := svc.RenewUser(u.ID, 30, true)
+	got, err := svc.RenewUser(u.ID, 30)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,11 +139,11 @@ func TestRenewUserRejectsBadInput(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, days := range []int{0, -1, MaxRenewDays + 1} {
-		if _, err := svc.RenewUser(u.ID, days, false); !errors.Is(err, ErrInvalid) {
+		if _, err := svc.RenewUser(u.ID, days); !errors.Is(err, ErrInvalid) {
 			t.Fatalf("%d days: %v, want ErrInvalid", days, err)
 		}
 	}
-	if _, err := svc.RenewUser(999, 30, false); !errors.Is(err, store.ErrNotFound) {
+	if _, err := svc.RenewUser(999, 30); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("unknown user: %v, want ErrNotFound", err)
 	}
 }
@@ -166,7 +170,7 @@ func TestRenewingALapsedAccountMovesTheResetDay(t *testing.T) {
 			if _, err := svc.Store().DB().Exec(`UPDATE users SET traffic_used = 123 WHERE id = ?`, u.ID); err != nil {
 				t.Fatal(err)
 			}
-			got, err := svc.RenewUser(u.ID, 30, false)
+			got, err := svc.RenewUser(u.ID, 30)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -182,8 +186,13 @@ func TestRenewingALapsedAccountMovesTheResetDay(t *testing.T) {
 			if n, _ := svc.RunDueResets(); n != 0 {
 				t.Errorf("the sweep reset %d accounts right after renewal", n)
 			}
-			if after, _ := svc.User(u.ID); after.TrafficUsed != 123 {
-				t.Errorf("usage changed to %d without asking for a reset", after.TrafficUsed)
+			// A lapsed renewal starts from zero; an early one keeps the cycle's usage.
+			want := int64(123)
+			if tc.moves {
+				want = 0
+			}
+			if after, _ := svc.User(u.ID); after.TrafficUsed != want {
+				t.Errorf("usage after renewal = %d, want %d", after.TrafficUsed, want)
 			}
 		})
 	}
@@ -198,7 +207,7 @@ func TestRenewUserMonths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := svc.RenewUserMonths(u.ID, 1, false)
+	got, err := svc.RenewUserMonths(u.ID, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -216,7 +225,7 @@ func TestRenewUserMonths(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := time.Now().Truncate(time.Second)
-	got, err = svc.RenewUserMonths(v.ID, 3, false)
+	got, err = svc.RenewUserMonths(v.ID, 3)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -226,7 +235,7 @@ func TestRenewUserMonths(t *testing.T) {
 	}
 
 	for _, n := range []int{0, -1, MaxRenewMonths + 1} {
-		if _, err := svc.RenewUserMonths(u.ID, n, false); !errors.Is(err, ErrInvalid) {
+		if _, err := svc.RenewUserMonths(u.ID, n); !errors.Is(err, ErrInvalid) {
 			t.Fatalf("%d months: err = %v, want ErrInvalid", n, err)
 		}
 	}
