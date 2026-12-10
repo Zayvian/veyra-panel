@@ -187,14 +187,20 @@ func (s *Store) ReissueUser(c UserCredentials, subToken string) error {
 // The period counts from whichever is later, the current expiry or now: renewing
 // early adds to what is left, and renewing a lapsed account does not hand back
 // the days it spent expired. An account with no expiry keeps none — a renewal
-// is not the place to start limiting it. With resetTraffic the counter is
-// zeroed and the reset schedule stamped, exactly as ResetUserTraffic does.
+// is not the place to start limiting it.
+//
+// Used traffic is zeroed only when the account had lapsed: that is a new
+// period, and the expiry sweep has normally zeroed it already, so this only
+// makes sure. An early renewal leaves the counter alone — the current cycle
+// runs on, and the reset schedule clears it when it ends. An account with no
+// expiry never lapses, so a renewal never zeroes it either; the 清零 button
+// is there for anything else.
 //
 // Renewing a lapsed account also moves its monthly reset day to the renewal
 // moment, because that is where the new period starts: the new expiry counts
 // from now, and keeping the old day would make the first month short. An early
 // renewal keeps the old day, since its expiry still lines up with it.
-func (s *Store) RenewUser(id int64, months, days int, resetTraffic bool, now time.Time) error {
+func (s *Store) RenewUser(id int64, months, days int, now time.Time) error {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
@@ -235,7 +241,7 @@ func (s *Store) RenewUser(id int64, months, days int, resetTraffic bool, now tim
 			return fmt.Errorf("renew user %d: %w", id, err)
 		}
 	}
-	if resetTraffic {
+	if lapsed {
 		if _, err := tx.Exec(`UPDATE users SET traffic_used = 0, traffic_up = 0, traffic_down = 0,
 			traffic_up_remainder = 0, traffic_down_remainder = 0, last_reset_at = ? WHERE id = ?`,
 			now.Unix(), id); err != nil {

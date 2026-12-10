@@ -144,7 +144,7 @@ function syncResetTime(f) {
 {{end}}
 
 {{/* The 续费 row: what a payment turns into, in one click instead of an edit
-     plus a 清零 plus a 启用. Days count from the later of the current expiry
+     plus a 启用. Days count from the later of the current expiry
      and now, so renewing early loses nothing and renewing late does not refund
      the lapsed days. */}}
 {{define "user-renew-row"}}
@@ -168,8 +168,6 @@ function syncResetTime(f) {
           <option value="month" selected>个月</option>
           <option value="day">天</option>
         </select></label>
-      <label style="flex-direction:row;align-items:center;gap:.4rem">
-        <input type="checkbox" name="reset_traffic" value="1" checked>已用流量清零</label>
       <button>确认续费</button>
       <button type="button" class="ghost" hx-get="{{panelPath "/users"}}"
               hx-target="#users" hx-swap="outerHTML">取消</button>
@@ -177,8 +175,9 @@ function syncResetTime(f) {
     <p class="dim" style="margin:.6rem 0 0;font-size:.8rem">
       {{if .User.ExpiresAt}}从<strong>当前到期时间和现在中较晚的那个</strong>往后加：提前续费不吃亏，过期后再续也不会把过期那几天补回去。
       按月是按日历月加，12 月 4 日续 1 个月就到 1 月 4 日，不管这个月有几天；下个月没有的日子（比如 31 号）落在那个月最后一天。
-      {{else}}该用户没有到期时间，续费不会加上到期，只会按下面的勾选清零流量。{{end}}
-      续费后账号会自动启用，节点马上生效，订阅链接不变。
+      已用流量：过期后续费从 0 开始；提前续费不动，到重置日照常清零。
+      {{else}}该用户没有到期时间，续费不会加上到期，也不会清零流量。{{end}}
+      续费后账号会自动启用，节点马上生效，订阅链接不变。要手动清零用行尾的「清零」。
     </p>
   </td>
 </tr>

@@ -76,7 +76,7 @@ func TestRenewThroughAdminForm(t *testing.T) {
 		t.Fatalf("non-numeric days: %d, want 400", code)
 	}
 
-	if code := post(true, url.Values{"days": {"30"}, "reset_traffic": {"1"}}); code != http.StatusOK {
+	if code := post(true, url.Values{"days": {"30"}}); code != http.StatusOK {
 		t.Fatalf("renew: %d", code)
 	}
 	u, err := svc.User(user.ID)
