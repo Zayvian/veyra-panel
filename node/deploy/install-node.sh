@@ -52,7 +52,8 @@ Actions (default: install)
   --purge           --uninstall, and delete everything else this installer
                     created: the environment file, the certificate, the build
                     cache, the Let's Encrypt account for this node's domain,
-                    and Docker if this script was the one that installed it.
+                    the BBR sysctl file, and Docker if this script was the
+                    one that installed it.
 
 Install options
   --panel <url>     Panel base URL, e.g. https://panel.example.com
@@ -149,6 +150,8 @@ if [ "$ACTION" = uninstall ] || [ "$ACTION" = purge ]; then
                 "$ROOT/certbot-deploy.sh" || true) | head -1)
         fi
         rm -f "$ROOT/node.env" "$ROOT/cert.pem" "$ROOT/key.pem" "$ROOT/certbot-deploy.sh"
+        # The running kernel keeps BBR until the next boot; only the file goes.
+        rm -f /etc/sysctl.d/99-veyra-bbr.conf
         if [ -n "$PURGE_DOMAIN" ] && command -v certbot >/dev/null 2>&1; then
             certbot delete --cert-name "$PURGE_DOMAIN" --non-interactive >/dev/null 2>&1 \
                 && ok "certificate for $PURGE_DOMAIN deleted" || true
@@ -275,6 +278,83 @@ fi
 STATUS=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "${PANEL%/}/login" || echo 000)
 [ "$STATUS" = 000 ] && die "cannot reach $PANEL"
 ok "panel reachable"
+
+# ───────────────────────────────── bbr ────────────────────────────────────
+
+# BBR with the fq qdisc holds throughput on lossy cross-border routes where the
+# default cubic halves its rate at every lost packet. It only affects TCP
+# (Reality, Trojan, AnyTLS, ...); Hysteria2 and TUIC bring their own
+# congestion control. Turning it on is worth a warning when it cannot be done
+# (a container shares the host's kernel, an old kernel has no BBR), never a
+# failed install. An upgrade runs this too, so older nodes pick it up.
+BBR_CONF=${BBR_CONF:-/etc/sysctl.d/99-veyra-bbr.conf}
+PROC_SYS=${PROC_SYS:-/proc/sys}
+SYSCTL_MAIN=${SYSCTL_MAIN:-/etc/sysctl.conf}
+bbr_persist() {
+    mkdir -p "$(dirname "$BBR_CONF")"
+    printf '%s\n' '# Written by the Veyra Node installer.' \
+        'net.core.default_qdisc=fq' 'net.ipv4.tcp_congestion_control=bbr' > "$BBR_CONF"
+}
+enable_bbr() {
+    local cc qdisc virt kver major minor
+    cc=$(cat "$PROC_SYS/net/ipv4/tcp_congestion_control" 2>/dev/null || true)
+    qdisc=$(cat "$PROC_SYS/net/core/default_qdisc" 2>/dev/null || true)
+
+    # OpenVZ, LXC, podman and the like run on the host's kernel and may not
+    # change its network settings; the host decides.
+    virt=$(systemd-detect-virt --container 2>/dev/null || true)
+    if [ -z "$virt" ] && [ -d /proc/vz ] && [ ! -d /proc/bc ]; then virt=openvz; fi
+    if [ "$virt" = none ]; then virt=""; fi
+
+    if [ "$cc" = bbr ] && [ "$qdisc" = fq ]; then
+        # Already on, by hand or by an earlier run. Written down only if no
+        # sysctl file says so yet, so a reboot does not quietly undo it.
+        if [ -z "$virt" ] && ! grep -Eqs '^[[:space:]]*net\.ipv4\.tcp_congestion_control[[:space:]]*=[[:space:]]*bbr' \
+            "$SYSCTL_MAIN" "$(dirname "$BBR_CONF")"/*.conf; then
+            bbr_persist || { warn "could not write $BBR_CONF; BBR is on until the next boot"; return 0; }
+            ok "BBR already enabled; persisted in $BBR_CONF"
+        else
+            ok "BBR already enabled"
+        fi
+        return 0
+    fi
+
+    if [ -n "$virt" ]; then
+        warn "this host is a container ($virt); BBR is the host kernel's setting (current: ${cc:-unknown})"
+        return 0
+    fi
+
+    kver=$(uname -r 2>/dev/null || true)
+    major=$(printf '%s' "$kver" | cut -d. -f1)
+    minor=$(printf '%s' "$kver" | cut -d. -f2 | tr -cd '0-9')
+    case "$major" in ''|*[!0-9]*) major=0 ;; esac
+    minor=${minor:-0}
+    if [ "$major" -lt 4 ] || { [ "$major" -eq 4 ] && [ "$minor" -lt 9 ]; }; then
+        warn "kernel $kver is older than 4.9 and has no BBR; keeping ${cc:-the default}"
+        return 0
+    fi
+
+    modprobe tcp_bbr >/dev/null 2>&1 || true
+    if ! grep -qw bbr "$PROC_SYS/net/ipv4/tcp_available_congestion_control" 2>/dev/null; then
+        warn "this kernel offers no BBR (tcp_bbr module missing); keeping ${cc:-the default}"
+        return 0
+    fi
+
+    # Applied first and written down only once it took, so a host where it
+    # cannot be set is not left with a file that fails at every boot.
+    if ! sysctl -q -w net.core.default_qdisc=fq >/dev/null 2>&1 \
+        || ! sysctl -q -w net.ipv4.tcp_congestion_control=bbr >/dev/null 2>&1; then
+        warn "could not enable BBR (sysctl refused); keeping ${cc:-the default}"
+        return 0
+    fi
+    # Its own file rather than a line appended to /etc/sysctl.conf, so a
+    # re-run rewrites it instead of adding duplicates, and --purge can remove
+    # it. 99- sorts after Debian's 99-sysctl.conf, so it is applied last.
+    bbr_persist || { warn "could not write $BBR_CONF; BBR is on until the next boot"; return 0; }
+    ok "BBR enabled (was ${cc:-unknown}); persisted in $BBR_CONF"
+}
+say "tcp congestion control"
+enable_bbr || warn "could not enable BBR; the node works without it"
 
 # ──────────────────────────────── build ───────────────────────────────────
 

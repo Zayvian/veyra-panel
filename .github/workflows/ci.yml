@@ -85,6 +85,7 @@ jobs:
       - run: python3 tests/test_panel_unit_args.py
       - run: python3 tests/test_release_download.py
       - run: python3 tests/test_node_xray_install.py
+      - run: python3 tests/test_node_bbr.py
 
   # Every push to main that passes the tests becomes a release with prebuilt
   # binaries, so installing or upgrading a node downloads one instead of

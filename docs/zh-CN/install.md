@@ -120,6 +120,12 @@ journalctl -u skysbx-node -n 50 --no-pager
 ls -l /opt/skysbx/cert.pem /opt/skysbx/key.pem   # 只有用到证书时才需要检查
 ```
 
+安装（以及 `--upgrade`）时会自动开启 BBR 拥塞控制（`fq` + `bbr`，写在 `/etc/sysctl.d/99-veyra-bbr.conf`），对 VLESS Reality、Trojan、AnyTLS 等 TCP 协议在丢包线路上提速明显。已经开着就跳过；内核低于 4.9，或者是 OpenVZ/LXC/podman 这类容器机器（改不了内核参数）时，只打印一条警告，不影响安装。确认是否生效：
+
+```bash
+sysctl net.ipv4.tcp_congestion_control   # 输出 bbr 即已开启
+```
+
 **节点「在线」不代表已经能用**，还需要在面板里给它添加入站（代理端口），见[使用指南：入站](guide.md#入站)。
 
 ## 4. 节点证书
