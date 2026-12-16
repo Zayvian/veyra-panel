@@ -122,6 +122,8 @@ journalctl -u skysbx-node -n 50 --no-pager
 ls -l /opt/skysbx/cert.pem /opt/skysbx/key.pem   # only when using a certificate
 ```
 
+Installing (and `--upgrade`) also turns on BBR congestion control (`fq` + `bbr`, kept in `/etc/sysctl.d/99-veyra-bbr.conf`), which helps TCP protocols such as VLESS Reality, Trojan and AnyTLS on lossy routes. It is skipped when already on. On a kernel older than 4.9, or in an OpenVZ/LXC/podman container that cannot change kernel settings, the installer only prints a warning. To check: `sysctl net.ipv4.tcp_congestion_control` should print `bbr`.
+
 **Online does not mean usable yet**: add inbounds (proxy ports) to it in the panel — see [User guide: Inbounds](guide.md#inbounds).
 
 ## 4. Node certificates
