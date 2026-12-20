@@ -178,17 +178,32 @@ type UnlockService struct {
 // through the exit.
 var unlockServices = []UnlockService{
 	{"openai", "ChatGPT / OpenAI", []string{
-		"openai.com", "chatgpt.com", "chat.com", "sora.com",
-		"oaistatic.com", "oaiusercontent.com",
+		"openai.com", "openai.org", "chatgpt.com", "chat.com", "sora.com",
+		"searchgpt.com", "oaistatic.com", "oaiusercontent.com", "oaistatsig.com",
+		// Advanced Voice in the app, and the login challenge.
+		"chatgpt.livekit.cloud", "host.livekit.cloud", "turn.livekit.cloud",
+		"openai-api.arkoselabs.com",
 	}},
 	{"claude", "Claude", []string{
 		"claude.ai", "claude.com", "anthropic.com", "claudeusercontent.com",
+		"claude.site", "clau.de", "claudemcpclient.com", "claudemcpcontent.com",
 	}},
 	{"gemini", "Gemini", []string{
-		"gemini.google.com", "gemini.google", "aistudio.google.com",
-		"generativelanguage.googleapis.com", "alkalimakersuite-pa.clients6.google.com",
-		"makersuite.google.com", "notebooklm.google.com", "notebooklm.google",
-		"bard.google.com", "deepmind.google", "labs.google",
+		"gemini.google.com", "gemini.google", "gemini.gstatic.com",
+		"aistudio.google.com", "ai.studio", "ai.google.dev", "generativeai.google",
+		"generativelanguage.googleapis.com", "makersuite.google.com",
+		"alkalimakersuite-pa.clients6.google.com", "alkalimakersuite-pa.clients.google.com",
+		"alkalicore-pa.clients6.google.com", "alkalicore-pa.clients.google.com",
+		// What the iPhone and Android apps talk to. Without these the app's
+		// own region check leaves from the node's address even when the web
+		// version, on gemini.google.com, already goes through the exit.
+		"robinfrontend-pa.googleapis.com", "proactivebackend-pa.googleapis.com",
+		"geller-pa.googleapis.com", "geminiweb-pa.clients6.google.com",
+		"geminiweb-pa.clients.google.com", "appsgenaiserver-pa.googleapis.com",
+		"appsgenaiserver-pa.clients6.google.com",
+		"notebooklm.google.com", "notebooklm.google", "notebooklm-pa.googleapis.com",
+		"bard.google.com", "deepmind.google", "deepmind.com", "labs.google",
+		"aisandbox-pa.googleapis.com",
 	}},
 	{"grok", "Grok", []string{"grok.com", "x.ai"}},
 	{"netflix", "Netflix", []string{
