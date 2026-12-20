@@ -168,6 +168,10 @@ function syncResetTime(f) {
           <option value="month" selected>个月</option>
           <option value="day">天</option>
         </select></label>
+      <label style="flex-direction:row;align-items:center;gap:.35rem">
+        <input type="checkbox" name="restart" value="1"
+               {{if and (gt .User.TrafficLimit 0) (ge .User.TrafficUsed .User.TrafficLimit)}}checked{{end}}>
+        流量用完，从今天重新开始</label>
       <button>确认续费</button>
       <button type="button" class="ghost" hx-get="{{panelPath "/users"}}"
               hx-target="#users" hx-swap="outerHTML">取消</button>
@@ -176,7 +180,10 @@ function syncResetTime(f) {
       {{if .User.ExpiresAt}}从<strong>当前到期时间和现在中较晚的那个</strong>往后加：提前续费不吃亏，过期后再续也不会把过期那几天补回去。
       按月是按日历月加，12 月 4 日续 1 个月就到 1 月 4 日，不管这个月有几天；下个月没有的日子（比如 31 号）落在那个月最后一天。
       已用流量：过期后续费从 0 开始；提前续费不动，到重置日照常清零。
-      {{else}}该用户没有到期时间，续费不会加上到期，也不会清零流量。{{end}}
+      {{else}}该用户没有到期时间，续费不会加上到期，也不会清零流量。{{end}}<br>
+      勾上「流量用完，从今天重新开始」：套餐期内流量用完、用户又买了一期时用。新的一期<strong>从今天算</strong>：
+      {{if .User.ExpiresAt}}到期改成今天往后加上面的时长（原来剩的天数不保留），{{end}}已用流量清零，重置日改到今天这个时刻。
+      不用再去「编辑」里手动改流量上限。流量已用完的账号会默认勾上。<br>
       续费后账号会自动启用，节点马上生效，订阅链接不变。要手动清零用行尾的「清零」。
     </p>
   </td>

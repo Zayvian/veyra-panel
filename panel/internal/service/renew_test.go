@@ -240,3 +240,61 @@ func TestRenewUserMonths(t *testing.T) {
 		}
 	}
 }
+
+// Ran out of traffic before the plan ended and bought again: the new period
+// starts now — expiry from now, reset day moved to now, counter zeroed —
+// rather than after the current expiry.
+func TestRestartUserStartsTheNewPeriodNow(t *testing.T) {
+	svc := newTestService(t)
+	exp := time.Now().Add(15 * 24 * time.Hour)
+	oldDay := time.Now().AddDate(0, 0, 15).Day()
+	u, err := svc.CreateUser(NewUser{Name: "alice", ExpiresAt: &exp, TrafficLimit: 100,
+		ResetDay: oldDay, ResetHour: 4, ResetMinute: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Store().DB().Exec(`UPDATE users SET traffic_used = 100 WHERE id = ?`, u.ID); err != nil {
+		t.Fatal(err)
+	}
+	before := time.Now().Truncate(time.Second)
+	got, err := svc.RestartUser(u.ID, 1, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	after := time.Now()
+	if lo, hi := store.AddMonths(before, 1), store.AddMonths(after, 1); got.ExpiresAt.Before(lo) || got.ExpiresAt.After(hi) {
+		t.Errorf("expiry %v, want one month from now", got.ExpiresAt)
+	}
+	if got.ResetDay != after.Day() || got.ResetHour != after.Hour() {
+		t.Errorf("reset schedule = day %d %02d:%02d, want now", got.ResetDay, got.ResetHour, got.ResetMinute)
+	}
+	if got.TrafficUsed != 0 || !got.Active(time.Now()) {
+		t.Errorf("used %d active %v, want 0 and active", got.TrafficUsed, got.Active(time.Now()))
+	}
+	if n, _ := svc.RunDueResets(); n != 0 {
+		t.Errorf("the sweep reset %d accounts right after the restart", n)
+	}
+
+	// No expiry: none is added, but the reset day still moves to now.
+	v, err := svc.CreateUser(NewUser{Name: "bob", TrafficLimit: 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Store().DB().Exec(`UPDATE users SET traffic_used = 100 WHERE id = ?`, v.ID); err != nil {
+		t.Fatal(err)
+	}
+	got, err = svc.RestartUser(v.ID, 1, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	if got.ExpiresAt != nil || got.TrafficUsed != 0 || got.ResetDay != now.Day() {
+		t.Errorf("no-expiry restart: expiry %v used %d reset day %d", got.ExpiresAt, got.TrafficUsed, got.ResetDay)
+	}
+
+	for _, md := range [][2]int{{0, 0}, {1, 1}, {-1, 0}, {MaxRenewMonths + 1, 0}, {0, MaxRenewDays + 1}} {
+		if _, err := svc.RestartUser(u.ID, md[0], md[1]); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%v: err = %v, want ErrInvalid", md, err)
+		}
+	}
+}

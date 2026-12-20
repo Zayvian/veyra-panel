@@ -109,4 +109,30 @@ func TestRenewThroughAdminForm(t *testing.T) {
 	if code := post(true, url.Values{"count": {"1"}, "unit": {"year"}}); code != http.StatusBadRequest {
 		t.Fatalf("unknown unit: %d, want 400", code)
 	}
+
+	// 流量用完，从今天重新开始: the expiry counts from now, not from the
+	// current one, and the form offers it already ticked once the traffic is
+	// used up.
+	if _, err := st.DB().Exec(`UPDATE users SET traffic_limit = 100, traffic_used = 100 WHERE id = ?`, user.ID); err != nil {
+		t.Fatal(err)
+	}
+	req = httptest.NewRequest(http.MethodGet, fmt.Sprintf("/users/%d/renew", user.ID), nil)
+	req.Header.Set("HX-Request", "true")
+	req.AddCookie(session)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if !strings.Contains(rec.Body.String(), `name="restart" value="1"
+               checked`) {
+		t.Fatalf("restart box not ticked for an exhausted account: %s", rec.Body)
+	}
+	if code := post(true, url.Values{"count": {"1"}, "unit": {"month"}, "restart": {"1"}}); code != http.StatusOK {
+		t.Fatalf("restart: %d", code)
+	}
+	u, _ = svc.User(user.ID)
+	if left := time.Until(*u.ExpiresAt); left < 27*24*time.Hour || left > 32*24*time.Hour {
+		t.Fatalf("restart expiry %v is not about a month from now", u.ExpiresAt)
+	}
+	if u.TrafficUsed != 0 || !u.Active(time.Now()) {
+		t.Fatalf("restart left used %d, active %v", u.TrafficUsed, u.Active(time.Now()))
+	}
 }

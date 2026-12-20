@@ -200,7 +200,14 @@ func (s *Store) ReissueUser(c UserCredentials, subToken string) error {
 // moment, because that is where the new period starts: the new expiry counts
 // from now, and keeping the old day would make the first month short. An early
 // renewal keeps the old day, since its expiry still lines up with it.
-func (s *Store) RenewUser(id int64, months, days int, now time.Time) error {
+//
+// restart is for a customer who used up the allowance before the plan ran out
+// and bought again: the new period starts now, as if the account had lapsed.
+// The expiry counts from now (what was left of the old period goes with the
+// traffic it used), used traffic is zeroed and the reset day moves to now. An
+// account with no expiry keeps none; its reset day moves all the same, with
+// the creation-day schedule it may have been following written down as now.
+func (s *Store) RenewUser(id int64, months, days int, now time.Time, restart bool) error {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
@@ -216,10 +223,10 @@ func (s *Store) RenewUser(id int64, months, days int, now time.Time) error {
 		return err
 	}
 	var next any
-	lapsed := false
+	lapsed := restart
 	if expires.Valid {
 		from := time.Unix(expires.Int64, 0)
-		if from.Before(now) {
+		if restart || from.Before(now) {
 			from = now
 			lapsed = true
 		}
@@ -230,7 +237,9 @@ func (s *Store) RenewUser(id int64, months, days int, now time.Time) error {
 	if _, err := tx.Exec(`UPDATE users SET expires_at = ?, enabled = 1 WHERE id = ?`, next, id); err != nil {
 		return fmt.Errorf("renew user %d: %w", id, err)
 	}
-	if lapsed && resetDay > 0 {
+	// With no expiry and no reset day the account follows its creation day;
+	// a restart pins that schedule to now instead.
+	if lapsed && (resetDay > 0 || (restart && !expires.Valid)) {
 		// Stamping last_reset_at starts the cycle now without zeroing anything,
 		// as switching any schedule does; otherwise the new day, being today,
 		// would read as already overdue.

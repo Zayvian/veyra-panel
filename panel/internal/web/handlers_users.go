@@ -382,10 +382,17 @@ func (s *Server) renewUser(w http.ResponseWriter, r *http.Request) {
 	// Whether used traffic is zeroed follows from the renewal itself (only a
 	// lapsed account starts over); a reset_traffic field from an old page is
 	// ignored.
-	switch unit {
-	case "month":
+	// restart: the customer ran out of traffic and bought again, so the new
+	// period starts now rather than after the current expiry.
+	restart := r.FormValue("restart") != ""
+	switch {
+	case unit == "month" && restart:
+		_, err = s.svc.RestartUser(id, n, 0)
+	case unit == "day" && restart:
+		_, err = s.svc.RestartUser(id, 0, n)
+	case unit == "month":
 		_, err = s.svc.RenewUserMonths(id, n)
-	case "day":
+	case unit == "day":
 		_, err = s.svc.RenewUser(id, n)
 	default:
 		s.errorBanner(w, http.StatusBadRequest, "renewal unit must be month or day")
