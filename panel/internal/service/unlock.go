@@ -178,11 +178,15 @@ type UnlockService struct {
 // through the exit.
 var unlockServices = []UnlockService{
 	{"openai", "ChatGPT / OpenAI", []string{
-		"openai.com", "chatgpt.com", "chat.com", "sora.com",
-		"oaistatic.com", "oaiusercontent.com",
+		"openai.com", "openai.org", "chatgpt.com", "chat.com", "sora.com",
+		"searchgpt.com", "oaistatic.com", "oaiusercontent.com", "oaistatsig.com",
+		// Advanced Voice in the app, and the login challenge.
+		"chatgpt.livekit.cloud", "host.livekit.cloud", "turn.livekit.cloud",
+		"openai-api.arkoselabs.com",
 	}},
 	{"claude", "Claude", []string{
 		"claude.ai", "claude.com", "anthropic.com", "claudeusercontent.com",
+		"claude.site", "clau.de", "claudemcpclient.com", "claudemcpcontent.com",
 	}},
 	{"gemini", "Gemini", []string{
 		"gemini.google.com", "gemini.google", "gemini.gstatic.com",
