@@ -11,7 +11,7 @@ import "strings"
 // clients refresh it daily; nobody maintains lists by hand.
 
 const (
-	groupNotice  = "公告"
+	groupNotice  = "‼️ 必看公告 ‼️"
 	groupProxy   = "节点选择"
 	groupAI      = "AI"
 	groupYouTube = "YouTube"
