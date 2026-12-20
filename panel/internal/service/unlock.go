@@ -185,10 +185,21 @@ var unlockServices = []UnlockService{
 		"claude.ai", "claude.com", "anthropic.com", "claudeusercontent.com",
 	}},
 	{"gemini", "Gemini", []string{
-		"gemini.google.com", "gemini.google", "aistudio.google.com",
-		"generativelanguage.googleapis.com", "alkalimakersuite-pa.clients6.google.com",
-		"makersuite.google.com", "notebooklm.google.com", "notebooklm.google",
-		"bard.google.com", "deepmind.google", "labs.google",
+		"gemini.google.com", "gemini.google", "gemini.gstatic.com",
+		"aistudio.google.com", "ai.studio", "ai.google.dev", "generativeai.google",
+		"generativelanguage.googleapis.com", "makersuite.google.com",
+		"alkalimakersuite-pa.clients6.google.com", "alkalimakersuite-pa.clients.google.com",
+		"alkalicore-pa.clients6.google.com", "alkalicore-pa.clients.google.com",
+		// What the iPhone and Android apps talk to. Without these the app's
+		// own region check leaves from the node's address even when the web
+		// version, on gemini.google.com, already goes through the exit.
+		"robinfrontend-pa.googleapis.com", "proactivebackend-pa.googleapis.com",
+		"geller-pa.googleapis.com", "geminiweb-pa.clients6.google.com",
+		"geminiweb-pa.clients.google.com", "appsgenaiserver-pa.googleapis.com",
+		"appsgenaiserver-pa.clients6.google.com",
+		"notebooklm.google.com", "notebooklm.google", "notebooklm-pa.googleapis.com",
+		"bard.google.com", "deepmind.google", "deepmind.com", "labs.google",
+		"aisandbox-pa.googleapis.com",
 	}},
 	{"grok", "Grok", []string{"grok.com", "x.ai"}},
 	{"netflix", "Netflix", []string{
