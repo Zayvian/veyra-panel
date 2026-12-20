@@ -163,13 +163,14 @@ func Clash(entries []Entry, rulesBase string) ([]byte, error) {
 func clashRouting(kept []Entry, rulesBase string) ([]clashGroup, []string, map[string]clashProvider) {
 	nodes, info := splitInfo(kept)
 
+	// Announcements are listed in the main group, where the user picks a node
+	// and so reads them, as share-link clients show them. They go after the
+	// nodes: mihomo has no default for a select group and takes its first
+	// member, which must be a node that carries traffic. They stay out of
+	// the service groups, which can follow the main group but never pick one.
 	var groups []clashGroup
-	// Announcements get a group of their own, listed first so the client
-	// shows them on top, and out of every group traffic actually uses.
-	if len(info) > 0 {
-		groups = append(groups, clashGroup{Name: groupNotice, Type: "select", Proxies: info})
-	}
-	groups = append(groups, clashGroup{Name: groupProxy, Type: "select", Proxies: nodes})
+	main := append(append([]string{}, nodes...), info...)
+	groups = append(groups, clashGroup{Name: groupProxy, Type: "select", Proxies: main})
 	for _, g := range serviceGroups {
 		groups = append(groups, clashGroup{Name: g.name, Type: "select", Proxies: groupMembers(g, nodes)})
 	}

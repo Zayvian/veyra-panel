@@ -40,7 +40,8 @@ func TestAnnouncementEntries(t *testing.T) {
 	}
 }
 
-// Listed for the user to read, in a group of its own that no traffic uses.
+// Listed for the user to read: in Clash at the end of the main group, after
+// the nodes so it is never the default; in no group that picks a route.
 func TestInfoEntriesStayOutOfAutomaticSelection(t *testing.T) {
 	entries := append(Announcement([]string{"📢 公告"}, nil), node("东京 01"), node("大阪 01"))
 
@@ -63,18 +64,20 @@ func TestInfoEntriesStayOutOfAutomaticSelection(t *testing.T) {
 	}
 	for _, g := range clash.ProxyGroups {
 		switch g.Name {
-		case groupNotice:
-			if !slices.Equal(g.Proxies, []string{"📢 公告"}) {
-				t.Fatalf("%s = %q, want the announcement alone", g.Name, g.Proxies)
+		case groupProxy:
+			if !slices.Equal(g.Proxies, []string{"东京 01", "大阪 01", "📢 公告"}) {
+				t.Fatalf("%s = %q, want the nodes then the announcement", g.Name, g.Proxies)
 			}
+		case groupNotice:
+			t.Fatalf("a separate %s group is still emitted", groupNotice)
 		default:
 			if slices.Contains(g.Proxies, "📢 公告") {
 				t.Fatalf("%s = %q: traffic could be sent to the announcement", g.Name, g.Proxies)
 			}
 		}
 	}
-	if clash.ProxyGroups[0].Name != groupNotice {
-		t.Fatalf("the announcement group is not first: %s", clash.ProxyGroups[0].Name)
+	if clash.ProxyGroups[0].Name != groupProxy {
+		t.Fatalf("the main group is not first: %s", clash.ProxyGroups[0].Name)
 	}
 
 	raw, err = SingBox(entries, testRules)
