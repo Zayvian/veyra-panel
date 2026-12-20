@@ -265,8 +265,23 @@ func (s *Service) RenewUserMonths(id int64, months int) (*store.User, error) {
 	return s.renew(id, months, 0)
 }
 
+// RestartUser is a renewal for a customer who ran out of traffic before the
+// plan ended and bought again: the new period — expiry, reset day and a zeroed
+// counter — starts now instead of after the current expiry. One of months and
+// days is set, bounded like the renewals above.
+func (s *Service) RestartUser(id int64, months, days int) (*store.User, error) {
+	if months < 0 || months > MaxRenewMonths || days < 0 || days > MaxRenewDays || (months == 0) == (days == 0) {
+		return nil, invalid("renewal must be between 1 and %d months or %d days", MaxRenewMonths, MaxRenewDays)
+	}
+	return s.renewAt(id, months, days, true)
+}
+
 func (s *Service) renew(id int64, months, days int) (*store.User, error) {
-	if err := s.st.RenewUser(id, months, days, time.Now()); err != nil {
+	return s.renewAt(id, months, days, false)
+}
+
+func (s *Service) renewAt(id int64, months, days int, restart bool) (*store.User, error) {
+	if err := s.st.RenewUser(id, months, days, time.Now(), restart); err != nil {
 		return nil, err
 	}
 	// Renewing can bring an expired, disabled or exhausted account back, and the
