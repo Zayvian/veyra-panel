@@ -44,7 +44,7 @@ func TestAnnouncementEntries(t *testing.T) {
 func TestInfoEntriesStayOutOfAutomaticSelection(t *testing.T) {
 	entries := append(Announcement([]string{"📢 公告"}, nil), node("东京 01"), node("大阪 01"))
 
-	raw, err := Clash(entries, testRules)
+	raw, err := Clash(entries, testRules, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestInfoEntriesStayOutOfAutomaticSelection(t *testing.T) {
 		t.Fatalf("the announcement group is not first: %s", clash.ProxyGroups[0].Name)
 	}
 
-	raw, err = SingBox(entries, testRules)
+	raw, err = SingBox(entries, testRules, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestInfoEntriesStayOutOfAutomaticSelection(t *testing.T) {
 // rather than going empty, which would fail the whole file.
 func TestOnlyInfoEntriesStillMakeAValidConfig(t *testing.T) {
 	entries := append(Notice(&store.User{Enabled: false}, nowFunc()), Announcement([]string{"联系 abc"}, nil)...)
-	raw, err := Clash(entries, testRules)
+	raw, err := Clash(entries, testRules, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

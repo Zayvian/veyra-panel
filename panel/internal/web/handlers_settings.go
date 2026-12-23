@@ -46,6 +46,13 @@ func (s *Server) renderSettingsWith(w http.ResponseWriter, r *http.Request, save
 	data["Announcement"] = strings.Join(lines, "\n")
 	data["AnnouncementLines"] = service.MaxAnnouncementLines
 	data["AnnouncementRunes"] = service.MaxAnnouncementRunes
+	groups, err := s.subGroups()
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	data["SubGroups"] = subGroupRows(groups)
+	data["SubGroupNameRunes"] = maxGroupNameRunes
 	tmpl, err := s.shareTemplate()
 	if err != nil {
 		s.fail(w, r, err)

@@ -61,7 +61,7 @@ func TestSelfSignedSubscriptionFormats(t *testing.T) {
 		}
 	}
 
-	raw, err := Clash(entries, testRules)
+	raw, err := Clash(entries, testRules, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ func TestSelfSignedSubscriptionFormats(t *testing.T) {
 		}
 	}
 
-	raw, err = SingBox(entries, testRules)
+	raw, err = SingBox(entries, testRules, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -24,17 +24,15 @@ func ruleFileURL(base string, r ruleSet, ext string) string {
 }
 
 // ruleFile resolves a served file name ("geosite-cn.srs") to the upstream
-// list, and refuses anything not in routeRules: this is a public endpoint,
+// list, and refuses anything not in routing.go: this is a public endpoint,
 // and must not become a way to make the panel fetch arbitrary URLs.
 func ruleFile(name string) (url string, ok bool) {
-	for _, r := range routeRules {
-		for _, set := range r.sets {
-			switch name {
-			case set.tag() + ".mrs":
-				return ruleSetURL("meta", "mrs", set), true
-			case set.tag() + ".srs":
-				return ruleSetURL("sing", "srs", set), true
-			}
+	for _, set := range allRuleSets() {
+		switch name {
+		case set.tag() + ".mrs":
+			return ruleSetURL("meta", "mrs", set), true
+		case set.tag() + ".srs":
+			return ruleSetURL("sing", "srs", set), true
 		}
 	}
 	return "", false

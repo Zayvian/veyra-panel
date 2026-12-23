@@ -24,7 +24,7 @@ const (
 // routing.go.
 //
 // rulesBase is the origin the rule sets are downloaded from: the panel.
-func SingBox(entries []Entry, rulesBase string) ([]byte, error) {
+func SingBox(entries []Entry, rulesBase string, choices Groups) ([]byte, error) {
 	outbounds := make([]singbox.ClientOutbound, 0, len(entries)+12)
 	kept := make([]Entry, 0, len(entries))
 
@@ -90,6 +90,7 @@ func SingBox(entries []Entry, rulesBase string) ([]byte, error) {
 
 	var rules []singbox.RouteRule
 	var sets []singbox.RuleSet
+	finalTag := tagProxy
 	if len(kept) == 0 {
 		// An inactive or unassigned user still gets a parseable config. A
 		// selector with no members makes sing-box refuse to start, which looks
@@ -98,7 +99,7 @@ func SingBox(entries []Entry, rulesBase string) ([]byte, error) {
 			Type: "selector", Tag: tagProxy, Outbounds: []string{tagDirect}, Default: tagDirect})
 	} else {
 		var groups []singbox.ClientOutbound
-		groups, rules, sets = singBoxRouting(kept, rulesBase)
+		groups, rules, sets, finalTag = singBoxRouting(kept, rulesBase, choices)
 		outbounds = append(outbounds, groups...)
 	}
 	outbounds = append(outbounds, singbox.ClientOutbound{Type: tagDirect, Tag: tagDirect})
@@ -132,7 +133,7 @@ func SingBox(entries []Entry, rulesBase string) ([]byte, error) {
 		Route: &singbox.Route{
 			Rules:   append([]singbox.RouteRule{{IPIsPriv: true, Outbound: tagDirect}}, rules...),
 			RuleSet: sets,
-			Final:   final(len(sets) > 0),
+			Final:   finalTag,
 			Auto:    true,
 			// Which resolver turns a dialled name into an address. "local" so
 			// that a node addressed by name is resolved outside the tunnel that
@@ -148,16 +149,11 @@ func SingBox(entries []Entry, rulesBase string) ([]byte, error) {
 	return json.MarshalIndent(cfg, "", "  ")
 }
 
-func final(routed bool) string {
-	if routed {
-		return groupFinal
-	}
-	return tagProxy
-}
-
 // singBoxRouting builds the groups, rules and rule sets of routing.go.
-func singBoxRouting(kept []Entry, rulesBase string) ([]singbox.ClientOutbound, []singbox.RouteRule, []singbox.RuleSet) {
+// The last result is the route's final outbound.
+func singBoxRouting(kept []Entry, rulesBase string, choices Groups) ([]singbox.ClientOutbound, []singbox.RouteRule, []singbox.RuleSet, string) {
 	nodes, info := splitInfo(kept)
+	plan := choices.plan(entryNames(kept))
 	tag := func(t string) string {
 		if t == targetDirect {
 			return tagDirect
@@ -177,16 +173,18 @@ func singBoxRouting(kept []Entry, rulesBase string) ([]singbox.ClientOutbound, [
 		groups = append(groups, selector(groupNotice, info))
 	}
 	groups = append(groups, selector(groupProxy, nodes))
-	for _, g := range serviceGroups {
+	for _, g := range plan.groups {
 		groups = append(groups, selector(g.name, groupMembers(g, nodes)))
 	}
-	groups = append(groups, selector(groupFinal, groupMembers(routeGroup{name: groupFinal}, nodes)))
+	if plan.final != groupProxy {
+		groups = append(groups, selector(plan.final, groupMembers(routeGroup{name: plan.final}, nodes)))
+	}
 
 	// Sniffing recovers the domain of a connection that arrives as a bare
 	// address (a TUN inbound), so the domain lists can match it.
 	rules := []singbox.RouteRule{{Action: "sniff"}}
 	var sets []singbox.RuleSet
-	for _, r := range routeRules {
+	for _, r := range plan.rules {
 		var tags []string
 		for _, set := range r.sets {
 			tags = append(tags, set.tag())
@@ -208,7 +206,7 @@ func singBoxRouting(kept []Entry, rulesBase string) ([]singbox.ClientOutbound, [
 		}
 		rules = append(rules, singbox.RouteRule{RuleSet: tags, Outbound: tag(r.target)})
 	}
-	return groups, rules, sets
+	return groups, rules, sets, plan.final
 }
 
 // serverDomains is the set of node addresses that are names rather than
