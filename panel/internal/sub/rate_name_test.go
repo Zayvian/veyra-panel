@@ -36,7 +36,7 @@ func TestNodeNameCarriesRate(t *testing.T) {
 		if err != nil || link.Fragment != tc.want {
 			t.Errorf("rate %d: share link names it %q", tc.rate, link.Fragment)
 		}
-		clash, err := Clash(entries, testRules)
+		clash, err := Clash(entries, testRules, nil)
 		if err != nil || !strings.Contains(string(clash), tc.want) {
 			t.Errorf("rate %d: clash config does not name %q", tc.rate, tc.want)
 		}

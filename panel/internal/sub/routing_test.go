@@ -12,7 +12,7 @@ import (
 const testRules = "https://sub.example.com"
 
 func TestClashRouting(t *testing.T) {
-	raw, err := Clash([]Entry{node("东京 01"), node("大阪 01")}, testRules)
+	raw, err := Clash([]Entry{node("东京 01"), node("大阪 01")}, testRules, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestClashRouting(t *testing.T) {
 }
 
 func TestSingBoxRouting(t *testing.T) {
-	raw, err := SingBox([]Entry{node("东京 01")}, testRules)
+	raw, err := SingBox([]Entry{node("东京 01")}, testRules, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

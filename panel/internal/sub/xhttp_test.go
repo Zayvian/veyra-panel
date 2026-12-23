@@ -74,7 +74,7 @@ func TestXHTTPShareLink(t *testing.T) {
 
 func TestXHTTPInClash(t *testing.T) {
 	xh, tcp := xhttpEntries(t)
-	data, err := Clash([]Entry{xh, tcp}, testRules)
+	data, err := Clash([]Entry{xh, tcp}, testRules, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +104,7 @@ func TestXHTTPInClash(t *testing.T) {
 // handed over as a server it cannot reach.
 func TestXHTTPIsLeftOutOfSingBox(t *testing.T) {
 	xh, tcp := xhttpEntries(t)
-	data, err := SingBox([]Entry{xh, tcp}, testRules)
+	data, err := SingBox([]Entry{xh, tcp}, testRules, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -83,6 +83,29 @@
         style="width:100%;background:#0c0e12;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:.5rem;font:inherit;resize:vertical">{{.Announcement}}</textarea>
       <button style="margin-top:.6rem">保存公告</button>
     </form>
+    <form class="card" id="sub-groups" hx-post="{{panelPath "/settings/sub-groups"}}" hx-target="#settings" hx-select="#settings" hx-swap="outerHTML">
+      <h2 style="margin-top:0">Clash / sing-box 分组</h2>
+      <p class="dim" style="margin:.2rem 0 .8rem;font-size:.85rem">
+        客户用 Clash（mihomo）或 sing-box 导入订阅后看到的分流分组。<strong>勾上的才会出现</strong>，客户可以在里面给这类流量单独选节点。
+        「节点选择」和「必看公告」一直都有。名字留空就用默认名，最多 {{.SubGroupNameRunes}} 个字，不能带逗号。<br>
+        <strong>关掉以后</strong>：默认直连的（苹果、微软）照样直连；其他的交给后面能匹配的分组（比如关掉 AI，Gemini 会走「谷歌」），都匹配不到就走「漏网之鱼」，「漏网之鱼」也关了就走「节点选择」。
+        客户要<strong>更新订阅</strong>才会变。Shadowrocket 等用分享链接的客户端不受影响。
+      </p>
+      <table style="width:100%">
+        <thead><tr><th style="text-align:left">显示</th><th style="text-align:left">分组</th><th style="text-align:left">自定义名字</th><th style="text-align:left">默认</th></tr></thead>
+        <tbody>
+        {{range .SubGroups}}
+          <tr>
+            <td><input type="checkbox" name="on_{{.Key}}" value="1"{{if .On}} checked{{end}}></td>
+            <td>{{.Default}}{{if .Desc}} <span class="dim" style="font-size:.8rem">{{.Desc}}</span>{{end}}</td>
+            <td><input name="name_{{.Key}}" value="{{.Name}}" placeholder="{{.Default}}" maxlength="{{$.SubGroupNameRunes}}" autocomplete="off" style="max-width:12rem"></td>
+            <td class="dim" style="font-size:.85rem">{{if .DirectFirst}}直连{{else}}节点选择{{end}}</td>
+          </tr>
+        {{end}}
+        </tbody>
+      </table>
+      <button style="margin-top:.6rem">保存分组</button>
+    </form>
     <form class="card" id="share-template" hx-post="{{panelPath "/settings/share-template"}}" hx-target="#settings" hx-select="#settings" hx-swap="outerHTML">
       <h2 style="margin-top:0">发给用户的话术</h2>
       <p class="dim" style="margin:.2rem 0 .8rem;font-size:.85rem">

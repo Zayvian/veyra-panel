@@ -91,7 +91,8 @@ type clashConfig struct {
 // should use the sing-box or share-link format instead.
 //
 // rulesBase is the origin the rule lists are downloaded from: the panel.
-func Clash(entries []Entry, rulesBase string) ([]byte, error) {
+// groups is the operator's choice of service groups; nil means the defaults.
+func Clash(entries []Entry, rulesBase string, groups Groups) ([]byte, error) {
 	proxies := make([]clashProxy, 0, len(entries))
 	kept := make([]Entry, 0, len(entries))
 
@@ -146,22 +147,23 @@ func Clash(entries []Entry, rulesBase string) ([]byte, error) {
 		kept = append(kept, e)
 	}
 
-	groups := []clashGroup{}
+	proxyGroups := []clashGroup{}
 	rules := []string{"MATCH,DIRECT"}
 	var providers map[string]clashProvider
 	if len(kept) > 0 {
-		groups, rules, providers = clashRouting(kept, rulesBase)
+		proxyGroups, rules, providers = clashRouting(kept, rulesBase, groups)
 	}
 
 	return yaml.Marshal(clashConfig{
 		MixedPort: 7890, AllowLAN: false, Mode: "rule", LogLevel: "warning",
-		Proxies: proxies, ProxyGroups: groups, RuleProviders: providers, Rules: rules,
+		Proxies: proxies, ProxyGroups: proxyGroups, RuleProviders: providers, Rules: rules,
 	})
 }
 
 // clashRouting builds the groups, rules and rule lists of routing.go.
-func clashRouting(kept []Entry, rulesBase string) ([]clashGroup, []string, map[string]clashProvider) {
+func clashRouting(kept []Entry, rulesBase string, choices Groups) ([]clashGroup, []string, map[string]clashProvider) {
 	nodes, info := splitInfo(kept)
+	plan := choices.plan(entryNames(kept))
 
 	var groups []clashGroup
 	// Announcements get a group of their own, listed first so the client
@@ -170,15 +172,17 @@ func clashRouting(kept []Entry, rulesBase string) ([]clashGroup, []string, map[s
 		groups = append(groups, clashGroup{Name: groupNotice, Type: "select", Proxies: info})
 	}
 	groups = append(groups, clashGroup{Name: groupProxy, Type: "select", Proxies: nodes})
-	for _, g := range serviceGroups {
+	for _, g := range plan.groups {
 		groups = append(groups, clashGroup{Name: g.name, Type: "select", Proxies: groupMembers(g, nodes)})
 	}
-	groups = append(groups, clashGroup{Name: groupFinal, Type: "select",
-		Proxies: groupMembers(routeGroup{name: groupFinal}, nodes)})
+	if plan.final != groupProxy {
+		groups = append(groups, clashGroup{Name: plan.final, Type: "select",
+			Proxies: groupMembers(routeGroup{name: plan.final}, nodes)})
+	}
 
 	providers := map[string]clashProvider{}
 	rules := []string{"GEOIP,PRIVATE,DIRECT,no-resolve"}
-	for _, r := range routeRules {
+	for _, r := range plan.rules {
 		for _, set := range r.sets {
 			behavior := "domain"
 			if set.kind == "geoip" {
@@ -200,6 +204,6 @@ func clashRouting(kept []Entry, rulesBase string) ([]clashGroup, []string, map[s
 			rules = append(rules, rule)
 		}
 	}
-	rules = append(rules, "MATCH,"+groupFinal)
+	rules = append(rules, "MATCH,"+plan.final)
 	return groups, rules, providers
 }

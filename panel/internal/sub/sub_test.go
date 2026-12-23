@@ -268,11 +268,11 @@ func TestSingBoxAndClashKeepStableNames(t *testing.T) {
 	u.TrafficLimit = 10 << 30
 	entries, _ := Build(u, nodes, inbounds, nil)
 
-	sb, err := SingBox(entries, testRules)
+	sb, err := SingBox(entries, testRules, nil)
 	if err != nil {
 		t.Fatalf("singbox: %v", err)
 	}
-	cl, err := Clash(entries, testRules)
+	cl, err := Clash(entries, testRules, nil)
 	if err != nil {
 		t.Fatalf("clash: %v", err)
 	}
@@ -292,7 +292,7 @@ func TestSingBoxConfigIsUsable(t *testing.T) {
 	u, nodes, inbounds := fixture(t)
 	entries, _ := Build(u, nodes, inbounds, nil)
 
-	data, err := SingBox(entries, testRules)
+	data, err := SingBox(entries, testRules, nil)
 	if err != nil {
 		t.Fatalf("render: %v", err)
 	}
@@ -330,7 +330,7 @@ func TestSingBoxConfigIsUsable(t *testing.T) {
 // empty selector makes it refuse to launch, which looks like a broken client
 // rather than an expired account.
 func TestSingBoxWithNoEntriesStillStarts(t *testing.T) {
-	data, err := SingBox(nil, testRules)
+	data, err := SingBox(nil, testRules, nil)
 	if err != nil {
 		t.Fatalf("render: %v", err)
 	}
@@ -357,7 +357,7 @@ func TestClashConfigIsUsable(t *testing.T) {
 	u, nodes, inbounds := fixture(t)
 	entries, _ := Build(u, nodes, inbounds, nil)
 
-	data, err := Clash(entries, testRules)
+	data, err := Clash(entries, testRules, nil)
 	if err != nil {
 		t.Fatalf("render: %v", err)
 	}
@@ -394,7 +394,7 @@ func TestClashCredentialsSurviveYAML(t *testing.T) {
 	u, nodes, inbounds := fixture(t)
 	entries, _ := Build(u, nodes, inbounds, nil)
 
-	data, err := Clash(entries, testRules)
+	data, err := Clash(entries, testRules, nil)
 	if err != nil {
 		t.Fatalf("render: %v", err)
 	}
@@ -502,7 +502,7 @@ func TestSingBoxDNSUsesTheCurrentServerFormat(t *testing.T) {
 	u, nodes, inbounds := fixture(t)
 	entries, _ := Build(u, nodes, inbounds, nil)
 
-	data, err := SingBox(entries, testRules)
+	data, err := SingBox(entries, testRules, nil)
 	if err != nil {
 		t.Fatalf("render: %v", err)
 	}

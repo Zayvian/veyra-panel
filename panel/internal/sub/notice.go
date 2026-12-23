@@ -34,11 +34,15 @@ func Notice(u *store.User, now time.Time) []Entry {
 // Announcement turns the operator's announcement lines into entries for the
 // top of the node list, skipping any line that would share its name with a
 // real entry or a proxy group: clients refuse a whole configuration over a
-// duplicate name.
-func Announcement(lines []string, entries []Entry) []Entry {
+// duplicate name. reserved are further names to avoid: the operator's custom
+// group names.
+func Announcement(lines []string, entries []Entry, reserved ...string) []Entry {
 	taken := make(map[string]bool, len(entries))
 	for _, e := range entries {
 		taken[e.Name] = true
+	}
+	for _, n := range reserved {
+		taken[n] = true
 	}
 	out := make([]Entry, 0, len(lines))
 	for _, line := range lines {

@@ -37,14 +37,19 @@ func (s *Server) getSubscription(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	groups, err := s.subGroups()
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	// An inactive account gets one entry naming the reason rather than an empty
 	// list, which every client presents as a broken subscription. The reason
 	// comes first; the announcement after it, since it is often where to get
 	// in touch.
 	if notice := sub.Notice(sb.User, time.Now()); notice != nil {
-		entries = append(notice, sub.Announcement(lines, notice)...)
+		entries = append(notice, sub.Announcement(lines, notice, groups.Names()...)...)
 	} else {
-		entries = append(sub.Announcement(lines, entries), entries...)
+		entries = append(sub.Announcement(lines, entries, groups.Names()...), entries...)
 	}
 
 	format := sub.Detect(r)
@@ -65,7 +70,7 @@ func (s *Server) getSubscription(w http.ResponseWriter, r *http.Request) {
 
 	switch format {
 	case sub.FormatSingBox:
-		data, err := sub.SingBox(entries, s.subscriptionOrigin(r))
+		data, err := sub.SingBox(entries, s.subscriptionOrigin(r), groups)
 		if err != nil {
 			s.fail(w, r, err)
 			return
@@ -73,7 +78,7 @@ func (s *Server) getSubscription(w http.ResponseWriter, r *http.Request) {
 		w.Write(data)
 
 	case sub.FormatClash:
-		data, err := sub.Clash(entries, s.subscriptionOrigin(r))
+		data, err := sub.Clash(entries, s.subscriptionOrigin(r), groups)
 		if err != nil {
 			s.fail(w, r, err)
 			return
