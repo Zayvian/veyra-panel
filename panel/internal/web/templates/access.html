@@ -12,12 +12,12 @@
 <form data-access-form hx-post="{{panelPath "/users/"}}{{.User.ID}}/access" hx-target="#access" hx-swap="innerHTML">
   <div class="card">
     <div class="row" style="display:flex;gap:.8rem;align-items:flex-end;flex-wrap:wrap">
-      <label>开放范围<select name="access_mode">
+      <label>开放范围<select class="select" name="access_mode">
         <option value="all" {{if .Unrestricted}}selected{{end}}>全部入站（含以后新建）</option>
         <option value="selected" {{if not .Unrestricted}}selected{{end}}>仅允许勾选项</option>
       </select></label>
-      <button type="button" class="ghost" data-access-action="all">全选当前入站</button>
-      <button type="button" class="ghost" data-access-action="clear">清空勾选</button>
+      <button data-variant="outline" data-size="sm" type="button" class="btn ghost" data-access-action="all">全选当前入站</button>
+      <button data-variant="outline" data-size="sm" type="button" class="btn ghost" data-access-action="clear">清空勾选</button>
     </div>
     <p class="dim" style="margin:.8rem 0 0;font-size:.85rem">只开放一台服务器：在对应服务器点击「仅选此节点」，再保存。清空勾选后请重新选择，空选项不能保存。</p>
   </div>
@@ -33,16 +33,16 @@
         <span class="dim" style="font-size:.8rem">{{.Node.Address}}</span>
         <span data-access-count class="dim" style="font-size:.8rem;margin-left:auto" aria-live="polite">
           已选 {{.Chosen}} / {{len .Rows}}</span>
-        <button type="button" class="ghost" data-access-action="group-all">全选</button>
-        <button type="button" class="ghost" data-access-action="group-clear">取消</button>
-        <button type="button" class="ghost" data-access-action="only">仅选此节点</button>
+        <button data-variant="outline" data-size="sm" type="button" class="btn ghost" data-access-action="group-all">全选</button>
+        <button data-variant="outline" data-size="sm" type="button" class="btn ghost" data-access-action="group-clear">取消</button>
+        <button data-variant="outline" data-size="sm" type="button" class="btn ghost" data-access-action="only">仅选此节点</button>
       </div>
-      <table class="access-table">
+      <table class="table access-table">
         <tbody>
         {{range .Rows}}
           <tr>
             <td style="width:2.5rem">
-              <input type="checkbox" name="inbound" value="{{.Inbound.ID}}"
+              <input class="input" type="checkbox" name="inbound" value="{{.Inbound.ID}}"
                      style="min-width:auto;width:1rem;height:1rem"
                      {{if .Allowed}}checked{{end}}>
             </td>
@@ -60,7 +60,7 @@
     {{end}}
     <div class="card">
       <div style="display:flex;align-items:center;gap:1rem">
-        <button style="flex-shrink:0;white-space:nowrap">保存</button>
+        <button class="btn" style="flex-shrink:0;white-space:nowrap">保存</button>
         <span data-access-summary class="dim" style="font-size:.85rem" aria-live="polite">
           {{if .Unrestricted}}当前是<strong>全部可用</strong>：以后新建的入站会自动对该用户开放。
           {{else}}当前是<strong>按勾选限制</strong>：以后新建的入站默认<strong>不</strong>对该用户开放。

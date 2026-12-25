@@ -5,32 +5,32 @@
   <h1>用户</h1>
   <div class="card">
     <form class="row" hx-post="{{panelPath "/users"}}" hx-target="#users" hx-swap="outerHTML">
-      <label>名称<input name="name" required placeholder="例如：张三" maxlength="32"></label>
+      <label>名称<input class="input" name="name" required placeholder="例如：张三" maxlength="32"></label>
       {{if .Plans}}
       <label>套餐
-        <select onchange="applyPlan(this)" style="min-width:9rem">
+        <select class="select" onchange="applyPlan(this)" style="min-width:9rem">
           <option value="">不用套餐</option>
           {{template "plan-options" .Plans}}
         </select></label>
       {{end}}
-      <label>有效天数<input name="days" type="number" step="1" min="0" max="3650"
+      <label>有效天数<input class="input" name="days" type="number" step="1" min="0" max="3650"
              placeholder="或填下面的到期" style="min-width:7rem"></label>
-      <label>到期（面板时区）<input name="expires_at" type="datetime-local"></label>
-      <label>流量上限 GiB<input name="traffic_limit_gb" type="number" step="1" min="0"
+      <label>到期（面板时区）<input class="input" name="expires_at" type="datetime-local"></label>
+      <label>流量上限 GiB<input class="input" name="traffic_limit_gb" type="number" step="1" min="0"
              placeholder="留空 = 不限"></label>
-      <label>同时在线 IP<input name="ip_limit" type="number" step="1" min="0"
+      <label>同时在线 IP<input class="input" name="ip_limit" type="number" step="1" min="0"
              placeholder="留空 = 不限" style="min-width:7rem"></label>
       {{/* A monthly allowance rather than a lifetime one. Stored as a plain day
            of the month; 「按创建日」 is resolved when the form is saved, so the
            edit form afterwards shows the real number instead of an indirection
            whose meaning has to be remembered. */}}
       <label>流量重置
-        <select name="reset_day" style="min-width:9rem" onchange="syncResetTime(this.form)">
+        <select class="select" name="reset_day" style="min-width:9rem" onchange="syncResetTime(this.form)">
           {{template "reset-day-options" 0}}
         </select></label>
-      <label>重置时间<input name="reset_time" type="time" value="00:00"></label>
-      <label>备注<input name="note" placeholder="可选"></label>
-      <button>新建</button>
+      <label>重置时间<input class="input" name="reset_time" type="time" value="00:00"></label>
+      <label>备注<input class="input" name="note" placeholder="可选"></label>
+      <button class="btn">新建</button>
     </form>
     <p class="dim" style="margin:.8rem 0 0;font-size:.85rem">
       <strong>流量重置</strong>是月付套餐用的：在选定日期和时间已用流量归零，不用每个月手动清。
@@ -113,23 +113,23 @@ function syncResetTime(f) {
   <td colspan="8">
     <form class="row" hx-post="{{panelPath "/users/"}}{{.User.ID}}"
           hx-target="#users" hx-swap="outerHTML" style="align-items:flex-end">
-      <label>名称<input name="name" required value="{{.User.Name}}" maxlength="32"></label>
-      <label>到期（面板时区）<input name="expires_at" type="datetime-local"
+      <label>名称<input class="input" name="name" required value="{{.User.Name}}" maxlength="32"></label>
+      <label>到期（面板时区）<input class="input" name="expires_at" type="datetime-local"
              value="{{datetimeval .User.ExpiresAt}}"></label>
-      <label>流量上限 GiB<input name="traffic_limit_gb" type="number" step="0.01" min="0"
+      <label>流量上限 GiB<input class="input" name="traffic_limit_gb" type="number" step="0.01" min="0"
              placeholder="留空 = 不限" value="{{gibval .User.TrafficLimit}}"></label>
-      <label>同时在线 IP<input name="ip_limit" type="number" step="1" min="0"
+      <label>同时在线 IP<input class="input" name="ip_limit" type="number" step="1" min="0"
              placeholder="留空 = 不限" style="min-width:7rem"
              value="{{if gt .User.IPLimit 0}}{{.User.IPLimit}}{{end}}"></label>
       <label>流量重置
-        <select name="reset_day" style="min-width:9rem" onchange="syncResetTime(this.form)">
+        <select class="select" name="reset_day" style="min-width:9rem" onchange="syncResetTime(this.form)">
           {{template "reset-day-options" .User.ResetDay}}
         </select></label>
-      <label>重置时间<input name="reset_time" type="time"
+      <label>重置时间<input class="input" name="reset_time" type="time"
              value="{{resettime .User.ResetHour .User.ResetMinute}}"></label>
-      <label>备注<input name="note" value="{{.User.Note}}"></label>
-      <button>保存</button>
-      <button type="button" class="ghost" hx-get="{{panelPath "/users"}}"
+      <label>备注<input class="input" name="note" value="{{.User.Note}}"></label>
+      <button class="btn">保存</button>
+      <button data-variant="outline" data-size="sm" type="button" class="btn ghost" hx-get="{{panelPath "/users"}}"
               hx-target="#users" hx-swap="outerHTML">取消</button>
     </form>
     <p class="dim" style="margin:.6rem 0 0;font-size:.8rem">
@@ -156,24 +156,24 @@ function syncResetTime(f) {
         <div class="dim" style="font-size:.8rem">当前到期：{{if .User.ExpiresAt}}{{date .User.ExpiresAt}}{{else}}不限{{end}}</div></div>
       {{if .Plans}}
       <label>按套餐
-        <select onchange="applyRenewPlan(this)" style="min-width:9rem">
+        <select class="select" onchange="applyRenewPlan(this)" style="min-width:9rem">
           <option value="">自己填</option>
           {{template "plan-options" .Plans}}
         </select></label>
       {{end}}
-      <label>续费时长<input name="count" type="number" min="1" max="3650" step="1" value="1"
+      <label>续费时长<input class="input" name="count" type="number" min="1" max="3650" step="1" value="1"
              required style="min-width:6rem"></label>
       <label>单位
-        <select name="unit" style="min-width:5rem">
+        <select class="select" name="unit" style="min-width:5rem">
           <option value="month" selected>个月</option>
           <option value="day">天</option>
         </select></label>
       <label style="flex-direction:row;align-items:center;gap:.35rem">
-        <input type="checkbox" name="restart" value="1"
+        <input class="input" type="checkbox" name="restart" value="1"
                {{if and (gt .User.TrafficLimit 0) (ge .User.TrafficUsed .User.TrafficLimit)}}checked{{end}}>
         流量用完，从今天重新开始</label>
-      <button>确认续费</button>
-      <button type="button" class="ghost" hx-get="{{panelPath "/users"}}"
+      <button class="btn">确认续费</button>
+      <button data-variant="outline" data-size="sm" type="button" class="btn ghost" hx-get="{{panelPath "/users"}}"
               hx-target="#users" hx-swap="outerHTML">取消</button>
     </form>
     <p class="dim" style="margin:.6rem 0 0;font-size:.8rem">
@@ -203,12 +203,12 @@ function syncResetTime(f) {
       </div>
       <div style="flex:1;min-width:16rem">
         <label>发给用户的话术（可以先改再复制；要所有用户一起改，去 <a href="{{panelPath "/settings"}}#share-template">设置 → 发给用户的话术</a>）
-          <textarea id="share-{{.User.ID}}" rows="10"
+          <textarea class="textarea" id="share-{{.User.ID}}" rows="10"
             style="width:100%;background:#0c0e12;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:.5rem;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical">{{.Message}}</textarea></label>
         <div style="display:flex;gap:.5rem;margin-top:.5rem;flex-wrap:wrap">
-          <button type="button" onclick="copyText(this, document.getElementById('share-{{.User.ID}}').value)">复制话术</button>
-          <button type="button" class="ghost" onclick="copyText(this, {{.Link}})">只复制链接</button>
-          <button type="button" class="ghost" hx-get="{{panelPath "/users"}}"
+          <button class="btn" type="button" onclick="copyText(this, document.getElementById('share-{{.User.ID}}').value)">复制话术</button>
+          <button data-variant="outline" data-size="sm" type="button" class="btn ghost" onclick="copyText(this, {{.Link}})">只复制链接</button>
+          <button data-variant="outline" data-size="sm" type="button" class="btn ghost" hx-get="{{panelPath "/users"}}"
                   hx-target="#users" hx-swap="outerHTML">收起</button>
         </div>
       </div>
@@ -228,7 +228,7 @@ function syncResetTime(f) {
       <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;padding:.2rem 0">
         <span style="min-width:6rem">{{.User.Name}}</span>
         <span class="pill {{if .Lapsed}}bad{{else}}warn-pill{{end}}">{{.Reason}}</span>
-        <button class="ghost" style="font-size:.75rem;padding:.15rem .5rem"
+        <button data-variant="outline" data-size="sm" class="btn ghost" style="font-size:.75rem;padding:.15rem .5rem"
                 hx-get="{{panelPath "/users/"}}{{.User.ID}}/renew"
                 hx-target="#row-{{.User.ID}}" hx-swap="outerHTML">续费</button>
       </div>
@@ -241,7 +241,7 @@ function syncResetTime(f) {
   {{if not .Users}}
     <p class="dim" style="margin:.5rem">还没有用户。</p>
   {{else}}
-  <table class="mobile-cards">
+  <table class="table mobile-cards">
     <thead><tr>
       <th>名称</th><th>状态</th><th>可用协议</th><th class="num">IP</th><th>到期</th>
       <th class="num">已用</th><th class="num">上限</th><th></th>
@@ -254,9 +254,9 @@ function syncResetTime(f) {
           <div style="font-size:.75rem;margin-top:.2rem">
             <a href="{{panelPath "/users/"}}{{.ID}}/activity">活动</a>
             <a class="dim" href="{{$.SubscriptionOrigin}}/sub/{{.SubToken}}" target="_blank" rel="noopener">打开订阅</a>
-            <button class="ghost" style="font-size:.7rem;padding:.1rem .35rem"
+            <button data-variant="outline" data-size="sm" class="btn ghost" style="font-size:.7rem;padding:.1rem .35rem"
                     data-sub-url="{{$.SubscriptionOrigin}}/sub/{{.SubToken}}" onclick="copySub(this)">复制链接</button>
-            <button class="ghost" style="font-size:.7rem;padding:.1rem .35rem"
+            <button data-variant="outline" data-size="sm" class="btn ghost" style="font-size:.7rem;padding:.1rem .35rem"
                     hx-get="{{panelPath "/users/"}}{{.ID}}/share"
                     hx-target="closest tr" hx-swap="outerHTML">二维码 / 话术</button>
           </div>
@@ -301,22 +301,22 @@ function syncResetTime(f) {
           {{end}}
         </td>
         <td class="mobile-actions" style="text-align:right;white-space:nowrap">
-          <button class="ghost" hx-get="{{panelPath "/users/"}}{{.ID}}/edit"
+          <button data-variant="outline" data-size="sm" class="btn ghost" hx-get="{{panelPath "/users/"}}{{.ID}}/edit"
                   hx-target="closest tr" hx-swap="outerHTML">编辑</button>
-          <button class="ghost" hx-get="{{panelPath "/users/"}}{{.ID}}/renew"
+          <button data-variant="outline" data-size="sm" class="btn ghost" hx-get="{{panelPath "/users/"}}{{.ID}}/renew"
                   hx-target="closest tr" hx-swap="outerHTML">续费</button>
-          <button class="ghost" hx-post="{{panelPath "/users/"}}{{.ID}}/toggle"
+          <button data-variant="outline" data-size="sm" class="btn ghost" hx-post="{{panelPath "/users/"}}{{.ID}}/toggle"
                   hx-target="#users" hx-swap="outerHTML">{{if .Enabled}}停用{{else}}启用{{end}}</button>
-          <button class="ghost" hx-post="{{panelPath "/users/"}}{{.ID}}/reset"
+          <button data-variant="outline" data-size="sm" class="btn ghost" hx-post="{{panelPath "/users/"}}{{.ID}}/reset"
                   hx-target="#users" hx-swap="outerHTML"
                   hx-confirm="把 {{.Name}} 的已用流量清零？">清零</button>
           {{/* For one leaked or shared link. Changes the URL and the
                credentials together: a new URL alone would leave every client
                that already imported the old one still connecting. */}}
-          <button class="ghost" hx-post="{{panelPath "/users/"}}{{.ID}}/reissue"
+          <button data-variant="outline" data-size="sm" class="btn ghost" hx-post="{{panelPath "/users/"}}{{.ID}}/reissue"
                   hx-target="#users" hx-swap="outerHTML"
                   hx-confirm="重置 {{.Name}} 的订阅链接？旧链接和用旧链接导入的节点会立即失效，需要把新链接发给该用户重新导入。其他用户不受影响。">重置链接</button>
-          <button class="ghost danger" hx-delete="{{panelPath "/users/"}}{{.ID}}"
+          <button data-variant="outline" data-size="sm" class="btn ghost danger" hx-delete="{{panelPath "/users/"}}{{.ID}}"
                   hx-target="#users" hx-swap="outerHTML"
                   hx-confirm="删除 {{.Name}}？该用户的订阅会立即失效。">删除</button>
         </td>
