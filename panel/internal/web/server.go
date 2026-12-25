@@ -9,8 +9,10 @@ package web
 
 import (
 	"context"
+	"crypto/sha256"
 	"embed"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"html/template"
@@ -30,6 +32,24 @@ import (
 
 //go:embed templates/*.html static/*
 var assets embed.FS
+
+// assetVersion is a short hash of every embedded static file.
+var assetVersion = func() string {
+	h := sha256.New()
+	_ = fs.WalkDir(assets, "static", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := assets.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		h.Write([]byte(path))
+		h.Write(b)
+		return nil
+	})
+	return hex.EncodeToString(h.Sum(nil))[:10]
+}()
 
 const (
 	settingSessionKey    = "web.session_key"
@@ -245,6 +265,12 @@ func New(svc *service.Service, nodes NodeChannel, log *slog.Logger, secureCookie
 	// changing the path from Settings takes effect before the browser is
 	// redirected to the newly chosen URL.
 	funcs["panelPath"] = srv.panelPath
+	// asset is panelPath for a file under static/, with a content hash so
+	// browsers may cache it for a long time and still fetch a new copy after
+	// an upgrade.
+	funcs["asset"] = func(name string) string {
+		return srv.panelPath("/static/"+name) + "?v=" + assetVersion
+	}
 	tpl, err := template.New("").Funcs(funcs).ParseFS(assets, "templates/*.html")
 	if err != nil {
 		return nil, fmt.Errorf("parse templates: %w", err)
@@ -267,7 +293,16 @@ func (s *Server) Handler() http.Handler {
 		// Impossible: the directory is embedded at compile time.
 		panic("skysbx: embedded static assets missing: " + err.Error())
 	}
-	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.FS(static))))
+	files := http.StripPrefix("/static/", http.FileServer(http.FS(static)))
+	mux.Handle("GET /static/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Embedded files have no modification time, so without this every
+		// page view downloads the stylesheet again. Versioned URLs (see
+		// the asset template func) change whenever the files do.
+		if r.URL.Query().Get("v") == assetVersion {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		}
+		files.ServeHTTP(w, r)
+	}))
 
 	// The token in the path is the credential; this is the one
 	// unauthenticated route that returns anything.

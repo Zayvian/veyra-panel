@@ -49,19 +49,19 @@ func TestSitePickersOfferEveryCandidate(t *testing.T) {
 	c.h.ServeHTTP(rec, req)
 	page := rec.Body.String()
 	check("the create form", page)
-	if got := strings.Count(page, `class="site-pick"`); got != 2 {
+	if got := strings.Count(page, `class="site-pick select"`); got != 2 {
 		t.Errorf("create form has %d site pickers, want 2 (handshake, masquerade)", got)
 	}
 
 	// The edit row arrives as an htmx fragment: the table, with one row as a
 	// form carrying the picker its protocol uses.
 	vlessEdit := c.do(http.MethodGet, fmt.Sprintf("/inbounds/%d/edit", vless.ID), nil).Body.String()
-	if got := strings.Count(vlessEdit, `class="site-pick"`); got != 1 ||
+	if got := strings.Count(vlessEdit, `class="site-pick select"`); got != 1 ||
 		!strings.Contains(vlessEdit, `<option value="www.apple.com:443">`) {
 		t.Errorf("VLESS edit row: %d pickers, want the handshake one", got)
 	}
 	hy2Edit := c.do(http.MethodGet, fmt.Sprintf("/inbounds/%d/edit", hy2.ID), nil).Body.String()
-	if got := strings.Count(hy2Edit, `class="site-pick"`); got != 1 ||
+	if got := strings.Count(hy2Edit, `class="site-pick select"`); got != 1 ||
 		!strings.Contains(hy2Edit, `<option value="https://www.dell.com">`) {
 		t.Errorf("Hysteria2 edit row: %d pickers, want the masquerade one", got)
 	}

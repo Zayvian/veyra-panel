@@ -1,11 +1,14 @@
 {{define "head"}}
 <!doctype html>
-<html lang="zh">
+<html lang="zh" class="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Veyra</title>
-<script src="{{panelPath "/static/htmx.min.js"}}"></script>
+<link rel="stylesheet" href="{{asset "basecoat.min.css"}}">
+<script src="{{asset "htmx.min.js"}}"></script>
+<script src="{{asset "basecoat.min.js"}}" defer></script>
+<script src="{{asset "basecoat-toast.min.js"}}" defer></script>
 {{- /* Every state-changing htmx request must carry the CSRF token. The
         token is bound to the logged-in session; the page data always has
         it (set by Server.page / the render helpers), so we read it once
@@ -22,70 +25,133 @@ document.addEventListener('htmx:configRequest', function (e) {
   }
 });
 </script>
+{{- /* Look and components come from Basecoat (shadcn/ui without React,
+        static/basecoat.min.css, MIT). The rules below only lay the pages
+        out and keep the panel's own names (card, pill, stat, ghost …)
+        working on top of Basecoat's design tokens. */ -}}
 <style>
-:root{--bg:#0f1115;--panel:#171a21;--line:#252a34;--fg:#dfe3ea;--dim:#8b94a5;
-      --accent:#4a9eff;--ok:#3ecf8e;--warn:#f0a020;--bad:#e5484d}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);
-     font:14px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif}
-a{color:var(--accent);text-decoration:none}
-header{display:flex;align-items:center;gap:1.5rem;padding:0 1.5rem;height:52px;
-       background:var(--panel);border-bottom:1px solid var(--line)}
-header .brand{font-weight:700;letter-spacing:.5px}
-header nav{display:flex;gap:1.25rem;flex:1}
-header nav a{color:var(--dim);padding:2px 0;border-bottom:2px solid transparent}
-header nav a.on{color:var(--fg);border-bottom-color:var(--accent)}
-main{max-width:1100px;margin:0 auto;padding:1.5rem}
-h1{font-size:1.1rem;margin:0 0 1rem}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;
-      padding:1rem;margin-bottom:1.25rem}
-table{width:100%;border-collapse:collapse}
-th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--line);
-      vertical-align:middle}
-th{color:var(--dim);font-weight:500;font-size:.8rem;text-transform:uppercase;
-   letter-spacing:.4px}
-tr:last-child td{border-bottom:none}
+:root{--bg:var(--background);--panel:var(--card);--line:var(--border);
+      --fg:var(--foreground);--dim:var(--muted-foreground);
+      --brand:#60a5fa;--ok:#3ecf8e;--warn:#f0a020;--bad:#f2555a;
+      --ease:cubic-bezier(.2,.8,.2,1)}
+/* Same-origin page loads cross-fade instead of flashing white/black. */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:.18s ease both vt-out}
+::view-transition-new(root){animation:.28s var(--ease) both vt-in}
+@keyframes vt-out{to{opacity:0}}
+@keyframes vt-in{from{opacity:0;transform:translateY(6px)}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes bar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+body{margin:0;background:var(--background);color:var(--foreground);
+     font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;
+     font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--brand);text-decoration:none;transition:color .15s}
+a:hover{color:color-mix(in oklab,var(--brand) 75%,white)}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:1.5rem;
+       padding:0 1.5rem;height:56px;border-bottom:1px solid var(--border);
+       background:color-mix(in oklab,var(--background) 80%,transparent);
+       backdrop-filter:saturate(180%) blur(12px);-webkit-backdrop-filter:saturate(180%) blur(12px)}
+header .brand{font-weight:700;letter-spacing:.3px;font-size:15px;display:flex;align-items:center;gap:.5rem}
+header .brand::before{content:"";width:18px;height:18px;border-radius:6px;
+       background:linear-gradient(135deg,#60a5fa,#a78bfa)}
+header nav{display:flex;gap:.25rem;flex:1}
+header nav a{color:var(--muted-foreground);padding:.35rem .75rem;border-radius:var(--radius-md);
+             transition:background-color .15s,color .15s}
+header nav a:hover{color:var(--foreground);background:var(--accent)}
+header nav a.on{color:var(--foreground);background:var(--secondary);
+                box-shadow:inset 0 -2px 0 var(--brand)}
+main{max-width:1160px;margin:0 auto;padding:1.75rem 1.5rem}
+main>*{animation:rise .35s var(--ease) both}
+main>*:nth-child(2){animation-delay:.04s}
+main>*:nth-child(3){animation-delay:.08s}
+main>*:nth-child(4){animation-delay:.12s}
+main>*:nth-child(n+5){animation-delay:.16s}
+h1{font-size:1.35rem;font-weight:600;letter-spacing:-.01em;margin:0 0 1.25rem}
+h2{font-size:1rem;font-weight:600;margin:.1rem 0 .55rem}
+h3{font-size:.92rem;font-weight:600;margin:.8rem 0 .45rem}
+/* Basecoat's reset (Tailwind preflight) zeroes these; the pages were
+   written for the browser's spacing. */
+main p{margin:.6em 0}
+main ul,main ol{padding-left:1.4em;margin:.5em 0}
+main ul{list-style:disc}
+main ol{list-style:decimal}
+.card{background:var(--card);color:var(--card-foreground);border:1px solid var(--border);
+      border-radius:var(--radius-xl);padding:1.15rem 1.25rem;margin-bottom:1.25rem;
+      box-shadow:0 1px 2px rgb(0 0 0/.25);display:block}
+/* Basecoat's card is a padded flex column built for header/section/footer;
+   the panel's cards hold plain content, so undo that part. */
+.card>:is(div,section){padding-inline:0}
+.table{font-size:13.5px}
+.table th,.table td{text-align:left;padding:.6rem .65rem}
+.table th{color:var(--muted-foreground);font-size:.75rem;letter-spacing:.3px}
+.table td{white-space:normal}
+.table tbody tr:hover{background:color-mix(in oklab,var(--muted) 45%,transparent)}
 /* The header has to follow the cells, or a right-aligned number column sits
    under a left-aligned title. */
 td.num,th.num{text-align:right}
 td.num{font-variant-numeric:tabular-nums}
-form.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end}
-label{display:flex;flex-direction:column;gap:.25rem;font-size:.8rem;color:var(--dim)}
+form.row{display:flex;gap:.7rem;flex-wrap:wrap;align-items:flex-end}
+label{display:flex;flex-direction:column;gap:.35rem;font-size:.8rem;color:var(--muted-foreground)}
 /* The hidden attribute is only a user-agent display:none, and any display set
    here overrides it — the label rule above did, so on wide screens every field
    the protocol switch hid stayed visible. Make hidden mean hidden. */
 [hidden]{display:none!important}
-input,select{background:#0c0e12;color:var(--fg);border:1px solid var(--line);
-             border-radius:6px;padding:.45rem .55rem;font:inherit;min-width:9rem}
-input:focus,select:focus{outline:none;border-color:var(--accent)}
-button{background:var(--accent);color:#08131f;border:0;border-radius:6px;
-       padding:.5rem .9rem;font:inherit;font-weight:600;cursor:pointer}
-button.ghost{background:transparent;color:var(--dim);border:1px solid var(--line);
-             font-weight:400;padding:.3rem .55rem}
-button.ghost:hover{color:var(--fg);border-color:var(--dim)}
-button.danger:hover{color:var(--bad);border-color:var(--bad)}
-.pill{display:inline-block;padding:.1rem .5rem;border-radius:99px;font-size:.75rem}
-.pill.ok{background:rgba(62,207,142,.15);color:var(--ok)}
-.pill.off{background:rgba(139,148,165,.15);color:var(--dim)}
-.pill.bad{background:rgba(229,72,77,.15);color:var(--bad)}
-.pill.live{background:rgba(96,165,250,.18);color:#60a5fa;margin-left:.25rem}
-.pill.warn-pill{background:rgba(240,160,32,.15);color:var(--warn)}
-.dim{color:var(--dim)}
-.stats{display:flex;gap:1rem;flex-wrap:wrap}
-.stat{flex:1;min-width:9rem}
-.stat .n{font-size:1.6rem;font-weight:600}
-.stat .k{color:var(--dim);font-size:.8rem}
-.banner{padding:.6rem .8rem;border-radius:6px;margin-bottom:1rem;
-        background:rgba(229,72,77,.12);border:1px solid rgba(229,72,77,.35);color:#ffb4b6}
-.token{background:rgba(240,160,32,.1);border:1px solid rgba(240,160,32,.35);
-       color:#ffd591;padding:.7rem .8rem;border-radius:6px;margin-bottom:1rem}
+.input:not([type=checkbox]):not([type=radio]),.select{min-width:9rem;color:var(--foreground)}
+.textarea{width:100%;color:var(--foreground)}
+.btn{transition:background-color .15s,border-color .15s,color .15s,transform .1s,opacity .15s}
+.btn:active{transform:scale(.97)}
+.btn.danger:hover{color:var(--destructive);border-color:var(--destructive)}
+/* Feedback while a request is running: the button that sent it dims and
+   spins, and a thin bar runs along the top of the page. */
+.htmx-request.btn,.htmx-request .btn[type=submit],form.htmx-request>.btn:not([type=button]){
+  opacity:.65;pointer-events:none;cursor:progress}
+.htmx-request.btn::after,form.htmx-request>.btn:not([type=button])::after{
+  content:"";width:.8em;height:.8em;margin-left:.4em;border-radius:50%;
+  border:2px solid currentColor;border-right-color:transparent;animation:spin .6s linear infinite}
+#err{max-width:1160px;margin:0 auto;padding:0 1.5rem}
+#err:empty{display:none}
+#busy{position:fixed;top:0;left:0;right:0;height:2px;z-index:50;overflow:hidden;
+      opacity:0;transition:opacity .2s;pointer-events:none}
+#busy::before{content:"";position:absolute;inset:0;width:40%;
+      background:linear-gradient(90deg,transparent,var(--brand),transparent);animation:bar 1s ease-in-out infinite}
+body.busy #busy{opacity:1}
+/* Content that htmx swaps in fades in (polled tables excepted: they
+   would blink every few seconds). */
+.htmx-added:not([hx-trigger*="every"]){opacity:0}
+.htmx-settling :is(.card,table,form,tbody>tr){transition:opacity .25s var(--ease)}
+.pill{display:inline-flex;align-items:center;gap:.3rem;padding:.12rem .55rem;border-radius:99px;
+      font-size:.72rem;font-weight:500;line-height:1.4;border:1px solid transparent}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.9}
+.pill.ok{background:rgba(62,207,142,.12);color:var(--ok);border-color:rgba(62,207,142,.25)}
+.pill.off{background:rgba(139,148,165,.12);color:var(--muted-foreground);border-color:rgba(139,148,165,.22)}
+.pill.bad{background:rgba(242,85,90,.12);color:var(--bad);border-color:rgba(242,85,90,.28)}
+.pill.live{background:rgba(96,165,250,.14);color:#60a5fa;border-color:rgba(96,165,250,.3);margin-left:.25rem}
+.pill.live::before{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.pill.warn-pill{background:rgba(240,160,32,.12);color:var(--warn);border-color:rgba(240,160,32,.28)}
+.dim{color:var(--muted-foreground)}
+.stats{display:flex;flex-direction:row;gap:1rem;flex-wrap:wrap}
+.stats>.stat{flex:1;min-width:9rem;padding:.25rem .5rem;border-radius:var(--radius-lg);transition:background-color .15s}
+a.stat:hover{background:var(--accent)}
+.stat .n{font-size:1.75rem;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat .k{color:var(--muted-foreground);font-size:.8rem}
+.banner{padding:.7rem .9rem;border-radius:var(--radius-lg);margin-bottom:1rem;
+        background:rgba(242,85,90,.1);border:1px solid rgba(242,85,90,.35);color:#ffb4b6;
+        animation:rise .3s var(--ease) both}
+.token{background:rgba(240,160,32,.08);border:1px solid rgba(240,160,32,.35);
+       color:#ffd591;padding:.8rem .9rem;border-radius:var(--radius-lg);margin-bottom:1rem}
 .token code{display:block;margin-top:.4rem;word-break:break-all;color:#fff;
             font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
-.center{max-width:22rem;margin:5rem auto}
-.center label{margin-bottom:.7rem}
+.center{max-width:24rem;margin:6rem auto}
+.center label{margin-bottom:.8rem}
 .center input{width:100%}
 .center button{width:100%}
-code.mono{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)}
+code.mono{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted-foreground)}
+@media(prefers-reduced-motion:reduce){
+  *,::before,::after,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){
+    animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
 /* Keep the desktop tables, but let each record read as a card on phones. */
 @media(max-width:980px){
   body{font-size:14px;overflow-x:hidden}
@@ -93,10 +159,10 @@ code.mono{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)
          padding:.7rem max(.85rem,env(safe-area-inset-right)) .7rem max(.85rem,env(safe-area-inset-left))}
   header .brand{align-self:center}
   header nav{grid-column:1/-1;grid-row:2;min-width:0;max-width:100%;
-             gap:1.1rem;overflow-x:auto;white-space:nowrap;padding:.15rem 0 .25rem;
+             gap:.25rem;overflow-x:auto;white-space:nowrap;padding:.15rem 0 .25rem;
              scrollbar-width:none}
   header nav::-webkit-scrollbar{display:none}
-  header nav a{flex:none;padding:.3rem 0}
+  header nav a{flex:none;padding:.3rem .65rem}
   header form{grid-column:2;grid-row:1}
   main{min-width:0;padding:1rem max(.75rem,env(safe-area-inset-right))
                             1rem max(.75rem,env(safe-area-inset-left))}
@@ -108,7 +174,7 @@ code.mono{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)
   form.row>label{min-width:0;width:100%}
   form.row input,form.row select{min-width:0!important;width:100%!important;max-width:100%}
   form.row>button{min-height:42px}
-  .stat{min-width:calc(50% - .5rem)}
+  .stats>.stat{min-width:calc(50% - .5rem)}
   .stat .n{font-size:1.35rem}
   .mobile-cards,.mobile-cards tbody{display:block;width:100%}
   .mobile-cards thead{display:none}
@@ -149,13 +215,13 @@ code.mono{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)
 }
 @media(min-width:701px) and (max-width:980px){
   header{height:52px;display:flex;gap:1.5rem;padding:0 1.5rem}
-  header nav{flex:1;gap:1.25rem;overflow:visible;white-space:normal;padding:0}
+  header nav{flex:1;gap:.25rem;overflow:visible;white-space:normal;padding:0}
   form.row{grid-template-columns:repeat(2,minmax(0,1fr))}
   form.row>button{justify-self:start}
   .mobile-cards tbody tr{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 </style>
-<script src="{{panelPath "/static/access.js"}}" defer></script>
+<script src="{{asset "access.js"}}" defer></script>
 </head>
 <body>
 {{end}}
@@ -172,24 +238,64 @@ code.mono{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)
     <a href="{{panelPath "/policy"}}" class="{{if eq .Page "policy"}}on{{end}}">限制</a>
     <a href="{{panelPath "/settings"}}" class="{{if eq .Page "settings"}}on{{end}}">设置</a>
   </nav>
-  <form hx-post="{{panelPath "/logout"}}"><button class="ghost">退出</button></form>
+  <form hx-post="{{panelPath "/logout"}}"><button data-variant="outline" data-size="sm" class="btn ghost">退出</button></form>
 </header>
 {{end}}
 
 {{define "foot"}}
 <div id="err"></div>
+<div id="busy" aria-hidden="true"></div>
+<ol id="toaster" class="toaster"></ol>
 <script>
-// htmx does not swap non-2xx responses by default. Errors from the server are
-// rendered as a banner, so route them into the page instead of discarding them.
-document.body.addEventListener('htmx:responseError', function (e) {
-  document.getElementById('err').innerHTML = e.detail.xhr.responseText;
-  window.scrollTo(0, 0);
-});
-document.body.addEventListener('htmx:beforeSwap', function (e) {
-  if (e.detail.xhr.status >= 400) { e.detail.shouldSwap = false; }
-});
+(function () {
+  // Basecoat's toaster: a card that slides in at the bottom right and
+  // leaves by itself. Before its script has run there is nothing to show
+  // it in, and the banner below still says what went wrong.
+  function toast(category, title, description) {
+    var t = document.getElementById('toaster');
+    if (t && t.toast) t.toast({category: category, title: title, description: description,
+                               duration: category === 'error' ? 8000 : 2500});
+  }
+  window.veyraToast = toast;
+  function polled(elt) {
+    var trig = elt && elt.getAttribute && elt.getAttribute('hx-trigger');
+    return !!trig && trig.indexOf('every') !== -1;
+  }
+  var running = 0;
+  document.body.addEventListener('htmx:beforeRequest', function (e) {
+    if (polled(e.detail.elt)) return;
+    running++; document.body.classList.add('busy');
+  });
+  document.body.addEventListener('htmx:afterRequest', function (e) {
+    if (!polled(e.detail.elt)) {
+      running = Math.max(0, running - 1);
+      if (!running) document.body.classList.remove('busy');
+    }
+    var xhr = e.detail.xhr, verb = (e.detail.requestConfig && e.detail.requestConfig.verb || '').toLowerCase();
+    if (!xhr || verb === 'get' || !e.detail.successful) return;
+    if (xhr.getResponseHeader('HX-Redirect') || /\/(logout|login)$/.test(e.detail.pathInfo.requestPath)) return;
+    toast('success', verb === 'delete' ? '已删除' : '操作成功');
+  });
+  // htmx does not swap non-2xx responses by default. Errors from the server
+  // are rendered as a banner: show it as a toast, and keep the banner.
+  document.body.addEventListener('htmx:responseError', function (e) {
+    var box = document.getElementById('err');
+    box.innerHTML = e.detail.xhr.responseText;
+    var t = document.getElementById('toaster');
+    if (!t || !t.toast) return;  // no toaster yet: the banner says it
+    toast('error', '操作失败', (box.textContent || '').trim().slice(0, 300) || ('HTTP ' + e.detail.xhr.status));
+    box.innerHTML = '';
+  });
+  document.body.addEventListener('htmx:sendError', function () {
+    running = 0; document.body.classList.remove('busy');
+    toast('error', '连不上面板', '请检查网络后重试');
+  });
+  document.body.addEventListener('htmx:beforeSwap', function (e) {
+    if (e.detail.xhr.status >= 400) { e.detail.shouldSwap = false; }
+  });
+})();
 </script>
-<footer style="text-align:center;padding:1rem;font-size:.8rem"><a href="https://github.com/Zayvian/veyra-panel" target="_blank" rel="noopener noreferrer">Veyra · Zayvian · 源代码</a></footer>
+<footer style="text-align:center;padding:1.5rem 1rem;font-size:.8rem"><a class="dim" href="https://github.com/Zayvian/veyra-panel" target="_blank" rel="noopener noreferrer">Veyra · Zayvian · 源代码</a></footer>
 </body>
 </html>
 {{end}}

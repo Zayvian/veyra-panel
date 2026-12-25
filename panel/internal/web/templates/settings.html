@@ -7,19 +7,19 @@
     {{if .Saved}}<div class="card" style="border-color:rgba(62,207,142,.4)"><span class="pill ok">{{.Saved}}</span></div>{{end}}
     <form class="card" hx-post="{{panelPath "/settings"}}" hx-target="#settings" hx-swap="innerHTML">
       <label>面板访问路径
-        <input name="access_path" value="{{.AccessPath}}" placeholder="/skypanel" autocomplete="off">
+        <input class="input" name="access_path" value="{{.AccessPath}}" placeholder="/skypanel" autocomplete="off">
       </label>
       <p class="dim" style="margin:.45rem 0 1rem;font-size:.82rem">
         设置后只有 <code class="mono">https://你的域名{{if .AccessPath}}{{.AccessPath}}{{else}}/skypanel{{end}}</code> 才会进入管理面板。
         留空会恢复原来的根路径访问。可使用英文字母、数字、横线、下划线和 <code>/</code>。
       </p>
       <label>根域名跳转地址（可选）
-        <input name="root_redirect" type="url" value="{{.RootRedirect}}" placeholder="https://www.example.com">
+        <input class="input" name="root_redirect" type="url" value="{{.RootRedirect}}" placeholder="https://www.example.com">
       </label>
       <p class="dim" style="margin:.45rem 0 1rem;font-size:.82rem">
         设置访问路径后，直接访问根域名会跳转到此地址；留空则返回 404。节点接入和订阅链接不会变化。
       </p>
-      <button>保存访问设置</button>
+      <button class="btn">保存访问设置</button>
     </form>
     {{if .DomainChangeEnable}}
     <form class="card" hx-post="{{panelPath "/settings/domain"}}" hx-target="#settings" hx-select="#settings" hx-swap="outerHTML"
@@ -33,15 +33,15 @@
         <strong>旧域名会继续保留</strong>：已经发出去的旧订阅链接照样能用，节点在切换完之前也不会断。等节点都切好、客户都换了新链接，再到下面停用旧域名。
       </p>
       <label>新面板域名
-        <input name="domain" value="{{.PanelDomain}}" placeholder="panel.example.com" autocomplete="off" required>
+        <input class="input" name="domain" value="{{.PanelDomain}}" placeholder="panel.example.com" autocomplete="off" required>
       </label>
       <label>新订阅域名（可选）
-        <input name="sub_domain" value="{{.SubDomain}}" placeholder="留空 = 订阅也用面板域名" autocomplete="off">
+        <input class="input" name="sub_domain" value="{{.SubDomain}}" placeholder="留空 = 订阅也用面板域名" autocomplete="off">
       </label>
       <label style="display:flex;gap:.4rem;align-items:center;margin:.6rem 0;font-size:.85rem">
-        <input type="checkbox" name="skip_dns" style="width:auto"> 跳过解析检查（用了 CDN 或检查误报时才勾）
+        <input class="input" type="checkbox" name="skip_dns" style="width:auto"> 跳过解析检查（用了 CDN 或检查误报时才勾）
       </label>
-      <button>更换域名</button>
+      <button class="btn">更换域名</button>
     </form>
     {{if .OldDomains}}
     <form class="card" hx-post="{{panelPath "/settings/domain/retire"}}" hx-target="#settings" hx-select="#settings" hx-swap="outerHTML"
@@ -53,7 +53,7 @@
         {{else}}在线的节点都已经连到新域名了。{{end}}<br>
         停用后，旧域名上的订阅链接会失效，客户需要用新链接。旧域名不再续证书。
       </p>
-      <button class="danger">停用旧域名</button>
+      <button data-variant="destructive" class="btn danger">停用旧域名</button>
     </form>
     {{end}}
     {{end}}
@@ -65,11 +65,11 @@
         {{if .TimezoneRestart}}保存后面板会自动重启。{{else}}保存后需要重启面板才生效。{{end}}
       </p>
       <label>面板时区
-        <select name="timezone">
+        <select class="select" name="timezone">
           {{range .TimezoneChoices}}<option value="{{.Value}}"{{if eq .Value $.Timezone}} selected{{end}}>{{.Label}}</option>{{end}}
         </select>
       </label>
-      <button style="margin-top:.6rem">保存时区</button>
+      <button class="btn" style="margin-top:.6rem">保存时区</button>
     </form>
     <form class="card" hx-post="{{panelPath "/settings/announcement"}}" hx-target="#settings" hx-select="#settings" hx-swap="outerHTML">
       <h2 style="margin-top:0">订阅公告</h2>
@@ -79,9 +79,9 @@
         公告是连不上的假节点，只用来显示文字；Clash、sing-box 的「自动选择」不会选到它。
         客户要<strong>更新订阅</strong>才能看到新公告。已到期、停用或流量用完的客户，会先看到停用原因，再看到公告。
       </p>
-      <textarea name="announcement" rows="4" placeholder="📢 官网：example.com&#10;续费请联系微信：xxx"
+      <textarea class="textarea" name="announcement" rows="4" placeholder="📢 官网：example.com&#10;续费请联系微信：xxx"
         style="width:100%;background:#0c0e12;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:.5rem;font:inherit;resize:vertical">{{.Announcement}}</textarea>
-      <button style="margin-top:.6rem">保存公告</button>
+      <button class="btn" style="margin-top:.6rem">保存公告</button>
     </form>
     <form class="card" id="sub-groups" hx-post="{{panelPath "/settings/sub-groups"}}" hx-target="#settings" hx-select="#settings" hx-swap="outerHTML">
       <h2 style="margin-top:0">Clash / sing-box 分组</h2>
@@ -91,20 +91,20 @@
         <strong>关掉以后</strong>：默认直连的（苹果、微软）照样直连；其他的交给后面能匹配的分组（比如关掉 AI，Gemini 会走「谷歌」），都匹配不到就走「漏网之鱼」，「漏网之鱼」也关了就走「节点选择」。
         客户要<strong>更新订阅</strong>才会变。Shadowrocket 等用分享链接的客户端不受影响。
       </p>
-      <table style="width:100%">
+      <table class="table" style="width:100%">
         <thead><tr><th style="text-align:left">显示</th><th style="text-align:left">分组</th><th style="text-align:left">自定义名字</th><th style="text-align:left">默认</th></tr></thead>
         <tbody>
         {{range .SubGroups}}
           <tr>
-            <td><input type="checkbox" name="on_{{.Key}}" value="1"{{if .On}} checked{{end}}></td>
+            <td><input class="input" type="checkbox" name="on_{{.Key}}" value="1"{{if .On}} checked{{end}}></td>
             <td>{{.Default}}{{if .Desc}} <span class="dim" style="font-size:.8rem">{{.Desc}}</span>{{end}}</td>
-            <td><input name="name_{{.Key}}" value="{{.Name}}" placeholder="{{.Default}}" maxlength="{{$.SubGroupNameRunes}}" autocomplete="off" style="max-width:12rem"></td>
+            <td><input class="input" name="name_{{.Key}}" value="{{.Name}}" placeholder="{{.Default}}" maxlength="{{$.SubGroupNameRunes}}" autocomplete="off" style="max-width:12rem"></td>
             <td class="dim" style="font-size:.85rem">{{if .DirectFirst}}直连{{else}}节点选择{{end}}</td>
           </tr>
         {{end}}
         </tbody>
       </table>
-      <button style="margin-top:.6rem">保存分组</button>
+      <button class="btn" style="margin-top:.6rem">保存分组</button>
     </form>
     <form class="card" id="share-template" hx-post="{{panelPath "/settings/share-template"}}" hx-target="#settings" hx-select="#settings" hx-swap="outerHTML">
       <h2 style="margin-top:0">发给用户的话术</h2>
@@ -115,9 +115,9 @@
         <code class="mono">{IP数}</code> 在不限 IP 时为空。一行里的变量<strong>全都为空</strong>时，这一行会整行省略。
         最多 {{.ShareTemplateRunes}} 个字，<strong>留空保存就恢复默认</strong>。
       </p>
-      <textarea name="share_template" rows="10"
+      <textarea class="textarea" name="share_template" rows="10"
         style="width:100%;background:#0c0e12;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:.5rem;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical">{{.ShareTemplate}}</textarea>
-      <button style="margin-top:.6rem">保存话术</button>
+      <button class="btn" style="margin-top:.6rem">保存话术</button>
     </form>
     {{template "totp-card" .}}
     <form class="card" hx-post="{{panelPath "/settings/force-subscription-refresh"}}" hx-target="#settings" hx-swap="innerHTML" hx-confirm="这会立即让所有用户的旧节点配置失效，并断开现有连接。用户须更新原订阅后才能恢复。确定继续吗？">
@@ -131,10 +131,10 @@
       </p>
       {{end}}
       <label>确认文字
-        <input name="confirmation" placeholder="请输入：全部断连" autocomplete="off" required>
+        <input class="input" name="confirmation" placeholder="请输入：全部断连" autocomplete="off" required>
       </label>
       <p class="dim" style="margin:.45rem 0 1rem;font-size:.82rem">请输入 <code class="mono">全部断连</code> 后再执行。该操作不能撤回。</p>
-      <button class="danger">强制全员更新订阅</button>
+      <button data-variant="destructive" class="btn danger">强制全员更新订阅</button>
     </form>
   </div>
 </main>
@@ -179,13 +179,13 @@
     <p><span class="pill ok">已开启</span>
       <span class="dim" style="font-size:.85rem">登录时需要密码加手机上的 6 位验证码。剩余恢复码 {{.TOTP.RecoveryRemaining}} 个。</span></p>
     <form class="row" hx-post="{{panelPath "/settings/2fa/recovery"}}" hx-target="#settings" hx-select="#settings" hx-swap="outerHTML">
-      <label>当前验证码<input name="code" required autocomplete="one-time-code" inputmode="numeric" placeholder="6 位数字或恢复码"></label>
-      <button class="ghost">重新生成恢复码</button>
+      <label>当前验证码<input class="input" name="code" required autocomplete="one-time-code" inputmode="numeric" placeholder="6 位数字或恢复码"></label>
+      <button data-variant="outline" data-size="sm" class="btn ghost">重新生成恢复码</button>
     </form>
     <form class="row" style="margin-top:.6rem" hx-post="{{panelPath "/settings/2fa/disable"}}" hx-target="#settings" hx-select="#settings" hx-swap="outerHTML"
           hx-confirm="关闭两步验证？之后只凭密码就能登录。">
-      <label>当前验证码<input name="code" required autocomplete="one-time-code" inputmode="numeric" placeholder="6 位数字或恢复码"></label>
-      <button class="ghost danger">关闭两步验证</button>
+      <label>当前验证码<input class="input" name="code" required autocomplete="one-time-code" inputmode="numeric" placeholder="6 位数字或恢复码"></label>
+      <button data-variant="outline" data-size="sm" class="btn ghost danger">关闭两步验证</button>
     </form>
   {{else if .TOTPQR}}
     <p class="dim" style="font-size:.85rem;margin-top:0">用手机上的验证器（Google Authenticator、Microsoft Authenticator、1Password 等）扫描下面的二维码，
@@ -197,8 +197,8 @@
         <div class="dim" style="font-size:.8rem">没法扫码时手动输入密钥：</div>
         <code class="mono" style="word-break:break-all">{{.TOTPSecret}}</code>
         <form class="row" style="margin-top:.6rem" hx-post="{{panelPath "/settings/2fa/enable"}}" hx-target="#settings" hx-select="#settings" hx-swap="outerHTML">
-          <label>验证码<input name="code" required autocomplete="one-time-code" inputmode="numeric" pattern="[0-9 ]{6,7}" placeholder="6 位数字"></label>
-          <button>确认开启</button>
+          <label>验证码<input class="input" name="code" required autocomplete="one-time-code" inputmode="numeric" pattern="[0-9 ]{6,7}" placeholder="6 位数字"></label>
+          <button class="btn">确认开启</button>
         </form>
       </div>
     </div>
@@ -207,7 +207,7 @@
       手机和恢复码都丢了时，在面板服务器上用 root 执行 <code class="mono">/opt/skysbx/skysbx-panel -db /opt/skysbx/skysbx.db -reset-2fa</code>
       （或运行 <code class="mono">veyra</code> 菜单 → Panel → 7）即可关闭。</p>
     <form hx-post="{{panelPath "/settings/2fa/begin"}}" hx-target="#settings" hx-select="#settings" hx-swap="outerHTML">
-      <button>开启两步验证</button>
+      <button class="btn">开启两步验证</button>
     </form>
   {{end}}
 </div>

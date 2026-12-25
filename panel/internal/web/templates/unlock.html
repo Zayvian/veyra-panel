@@ -8,7 +8,7 @@
           style="align-items:flex-end"
           hx-on::after-request="if (event.detail.successful && event.detail.elt === this) { this.reset(); onExitKind(this.querySelector('select[name=kind]')); }">
       {{template "exit-fields" (exitform . nil)}}
-      <button>添加出口</button>
+      <button class="btn">添加出口</button>
     </form>
     <p class="dim" style="margin:.8rem 0 0;font-size:.85rem">
       出口是节点把<strong>指定网站</strong>转出去的地方，其余流量照常从节点自己的 IP 出去。
@@ -64,60 +64,60 @@ document.body.addEventListener('htmx:afterSwap', initExitForms);
      exitform: the page's data and the exit being edited, or nil. */}}
 {{define "exit-fields"}}
   {{$e := .Exit}}
-  <label>名称<input name="name" required maxlength="64" placeholder="例如：美国落地"
+  <label>名称<input class="input" name="name" required maxlength="64" placeholder="例如：美国落地"
          value="{{if $e}}{{$e.Name}}{{end}}"></label>
   <label>类型
-    <select name="kind" onchange="onExitKind(this)">
+    <select class="select" name="kind" onchange="onExitKind(this)">
       {{range .Kinds}}<option value="{{.Value}}" {{if $e}}{{if eq $e.Kind .Value}}selected{{end}}{{end}}>{{.Label}}</option>{{end}}
     </select></label>
 
   <label data-kinds="socks shadowsocks vless">服务器
-    <input name="server" placeholder="1.2.3.4 或 us.example.com" value="{{if $e}}{{$e.Server}}{{end}}"></label>
+    <input class="input" name="server" placeholder="1.2.3.4 或 us.example.com" value="{{if $e}}{{$e.Server}}{{end}}"></label>
   <label data-kinds="socks shadowsocks vless">端口
-    <input name="port" type="number" min="1" max="65535" style="min-width:6rem"
+    <input class="input" name="port" type="number" min="1" max="65535" style="min-width:6rem"
            value="{{if $e}}{{if $e.Port}}{{$e.Port}}{{end}}{{end}}"></label>
 
   <label data-kinds="socks">用户名（可选）
-    <input name="username" value="{{if $e}}{{$e.Username}}{{end}}"></label>
+    <input class="input" name="username" value="{{if $e}}{{$e.Username}}{{end}}"></label>
   <label data-kinds="socks shadowsocks">密码
-    <input name="password" value="{{if $e}}{{$e.Password}}{{end}}"></label>
+    <input class="input" name="password" value="{{if $e}}{{$e.Password}}{{end}}"></label>
   <label data-kinds="shadowsocks">加密方式
-    <select name="method">
+    <select class="select" name="method">
       {{range .Methods}}<option {{if $e}}{{if eq $e.Method .}}selected{{end}}{{end}}>{{.}}</option>{{end}}
     </select></label>
 
   <label data-kinds="vless">UUID
-    <input name="uuid" maxlength="36" style="min-width:20rem" value="{{if $e}}{{$e.UUID}}{{end}}"></label>
+    <input class="input" name="uuid" maxlength="36" style="min-width:20rem" value="{{if $e}}{{$e.UUID}}{{end}}"></label>
   <label data-kinds="vless">安全
-    <select name="security" onchange="onExitSecurity(this)">
+    <select class="select" name="security" onchange="onExitSecurity(this)">
       {{$sec := "reality"}}{{if $e}}{{if $e.Security}}{{$sec = $e.Security}}{{end}}{{end}}
       <option value="reality" {{if eq $sec "reality"}}selected{{end}}>Reality</option>
       <option value="tls" {{if eq $sec "tls"}}selected{{end}}>TLS</option>
       <option value="none" {{if eq $sec "none"}}selected{{end}}>无</option>
     </select></label>
   <label data-kinds="vless">流控
-    <select name="flow">
+    <select class="select" name="flow">
       {{$flow := "xtls-rprx-vision"}}{{if $e}}{{$flow = $e.Flow}}{{end}}
       <option value="xtls-rprx-vision" {{if eq $flow "xtls-rprx-vision"}}selected{{end}}>xtls-rprx-vision</option>
       <option value="" {{if eq $flow ""}}selected{{end}}>无</option>
     </select></label>
   <label data-kinds="vless" data-security="reality tls">SNI
-    <input name="sni" placeholder="www.example.com" value="{{if $e}}{{$e.SNI}}{{end}}"></label>
+    <input class="input" name="sni" placeholder="www.example.com" value="{{if $e}}{{$e.SNI}}{{end}}"></label>
   <label data-kinds="vless" data-security="reality">Reality 公钥
-    <input name="public_key" style="min-width:20rem" value="{{if $e}}{{$e.PublicKey}}{{end}}"></label>
+    <input class="input" name="public_key" style="min-width:20rem" value="{{if $e}}{{$e.PublicKey}}{{end}}"></label>
   <label data-kinds="vless" data-security="reality">short id（可选）
-    <input name="short_id" value="{{if $e}}{{$e.ShortID}}{{end}}"></label>
+    <input class="input" name="short_id" value="{{if $e}}{{$e.ShortID}}{{end}}"></label>
 
   <label data-kinds="node">节点
-    <select name="node_id">
+    <select class="select" name="node_id">
       {{range .Nodes}}<option value="{{.ID}}" {{if $e}}{{if eq $e.NodeID .ID}}selected{{end}}{{end}}>{{.Name}}（{{.Address}}）</option>{{end}}
     </select></label>
   <label data-kinds="node">监听端口（留空 = 随机）
-    <input name="node_port" type="number" min="1" max="65535" style="min-width:6rem"
+    <input class="input" name="node_port" type="number" min="1" max="65535" style="min-width:6rem"
            value="{{if $e}}{{if eq $e.Kind "node"}}{{$e.Port}}{{end}}{{end}}"></label>
 
   <label data-kinds="dns">DNS 服务器
-    <input name="dns" placeholder="203.0.113.53 或 203.0.113.53:5353"
+    <input class="input" name="dns" placeholder="203.0.113.53 或 203.0.113.53:5353"
            value="{{if $e}}{{if eq $e.Kind "dns"}}{{$e.Server}}{{if ne $e.Port 53}}:{{$e.Port}}{{end}}{{end}}{{end}}"></label>
 {{end}}
 
@@ -126,7 +126,7 @@ document.body.addEventListener('htmx:afterSwap', initExitForms);
   {{if not .Exits}}
     <p class="dim" style="margin:.5rem">还没有出口。</p>
   {{else}}
-  <table class="mobile-cards">
+  <table class="table mobile-cards">
     <thead><tr><th>名称</th><th>出口</th><th>使用的节点</th><th></th></tr></thead>
     <tbody>
     {{range .Exits}}
@@ -137,8 +137,8 @@ document.body.addEventListener('htmx:afterSwap', initExitForms);
                 hx-target="#exits" hx-swap="outerHTML" style="align-items:flex-end"
                 hx-confirm="保存会给用这个出口的节点重新推配置，现有连接会断一次。继续？">
             {{template "exit-fields" (exitform $ .Exit)}}
-            <button>保存</button>
-            <button type="button" class="ghost" hx-get="{{panelPath "/unlock"}}"
+            <button class="btn">保存</button>
+            <button data-variant="outline" data-size="sm" type="button" class="btn ghost" hx-get="{{panelPath "/unlock"}}"
                     hx-target="#exits" hx-swap="outerHTML">取消</button>
           </form>
         </td>
@@ -150,9 +150,9 @@ document.body.addEventListener('htmx:afterSwap', initExitForms);
           {{if .Problem}}<div style="font-size:.75rem;color:var(--warn)">{{.Problem}}</div>{{end}}</td>
         <td data-label="使用的节点">{{if .UsedBy}}{{range $i, $n := .UsedBy}}{{if $i}}、{{end}}{{$n}}{{end}}{{else}}<span class="dim">无</span>{{end}}</td>
         <td class="mobile-actions" style="text-align:right;white-space:nowrap">
-          <button class="ghost" hx-get="{{panelPath "/unlock/exits/"}}{{.ID}}/edit"
+          <button data-variant="outline" data-size="sm" class="btn ghost" hx-get="{{panelPath "/unlock/exits/"}}{{.ID}}/edit"
                   hx-target="#exits" hx-swap="outerHTML">编辑</button>
-          <button class="ghost danger" hx-delete="{{panelPath "/unlock/exits/"}}{{.ID}}"
+          <button data-variant="outline" data-size="sm" class="btn ghost danger" hx-delete="{{panelPath "/unlock/exits/"}}{{.ID}}"
                   hx-target="#exits" hx-swap="outerHTML"
                   hx-confirm="删除出口 {{.Name}}？">删除</button>
         </td>
@@ -203,13 +203,13 @@ document.body.addEventListener('htmx:afterSwap', initExitForms);
     <div style="display:flex;flex-wrap:wrap;gap:.4rem 1rem">
       {{range $.Services}}
       <label style="flex-direction:row;align-items:center;gap:.35rem;color:var(--fg)">
-        <input type="checkbox" name="svc-{{$ex.ID}}" value="{{.Key}}"
+        <input class="input" type="checkbox" name="svc-{{$ex.ID}}" value="{{.Key}}"
                style="min-width:auto;width:1rem;height:1rem"
                {{if index $ex.Services .Key}}checked{{end}}>{{.Name}}</label>
       {{end}}
     </div>
     <label style="margin-top:.6rem">自定义域名（每行一个，后缀匹配）
-      <textarea name="domains-{{.ID}}" rows="3"
+      <textarea class="textarea" name="domains-{{.ID}}" rows="3"
                 style="width:100%;background:#0c0e12;color:var(--fg);border:1px solid var(--line);
                        border-radius:6px;padding:.5rem;font:13px ui-monospace,Menlo,monospace"
                 placeholder="perplexity.ai">{{.Domains}}</textarea></label>
@@ -217,7 +217,7 @@ document.body.addEventListener('htmx:afterSwap', initExitForms);
   {{end}}
   <div class="card">
     <label style="margin:0">只有 IPv4 的网站走
-      <select name="ipv4_exit" style="min-width:14rem">
+      <select class="select" name="ipv4_exit" style="min-width:14rem">
         <option value="0">不指定（用 {{.Node.Name}} 自己的 IPv4）</option>
         {{range .Exits}}{{if ne .Kind "dns"}}
         <option value="{{.ID}}"{{if eq .ID $.IPv4Exit}} selected{{end}}>{{.Name}}（{{.Where}}）</option>
@@ -229,7 +229,7 @@ document.body.addEventListener('htmx:afterSwap', initExitForms);
     </p>
   </div>
   <div class="card">
-    <button>保存并推送</button>
+    <button class="btn">保存并推送</button>
     <p class="dim" style="margin:.8rem 0 0;font-size:.8rem">
       节点按连接里的域名判断走哪个出口，所以客户端要发域名（绝大多数客户端默认就是）。
       DNS 解锁只对发域名的连接生效：客户端自己解析成 IP 再连的，节点没有可解析的东西。

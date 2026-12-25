@@ -48,7 +48,7 @@ func TestPanelAccessPathHidesAdminRoutesButKeepsMachineEndpoints(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("prefixed login = %d, want 200", rec.Code)
 	}
-	for _, want := range []string{`hx-post="/skypanel/login"`, `src="/skypanel/static/htmx.min.js"`} {
+	for _, want := range []string{`hx-post="/skypanel/login"`, `src="/skypanel/static/htmx.min.js?v=`} {
 		if !strings.Contains(rec.Body.String(), want) {
 			t.Errorf("prefixed login is missing %s", want)
 		}

@@ -5,16 +5,16 @@
   <h1>节点</h1>
   <div class="card">
     <form class="row" hx-post="{{panelPath "/nodes"}}" hx-target="#nodes" hx-swap="outerHTML">
-      <label>名称<input name="name" required placeholder="香港无限流量"
+      <label>名称<input class="input" name="name" required placeholder="香港无限流量"
              maxlength="64"></label>
-      <label>客户端连接地址<input name="address" required placeholder="jp.example.com"
+      <label>客户端连接地址<input class="input" name="address" required placeholder="jp.example.com"
              style="min-width:14rem"></label>
-      <label>国家<input name="country" maxlength="2" placeholder="JP" style="min-width:5rem"></label>
-      <label>流量倍率<input name="traffic_rate" type="number" min="0" max="100" step="0.001" value="1" required style="width:7rem"></label>
+      <label>国家<input class="input" name="country" maxlength="2" placeholder="JP" style="min-width:5rem"></label>
+      <label>流量倍率<input class="input" name="traffic_rate" type="number" min="0" max="100" step="0.001" value="1" required style="width:7rem"></label>
       <label>节点统计重置
-        <select name="stats_reset_day" style="min-width:7.5rem">{{template "node-reset-day-options" 0}}</select></label>
-      <label>重置时间<input name="stats_reset_time" type="time" value="00:00"></label>
-      <button>新建</button>
+        <select class="select" name="stats_reset_day" style="min-width:7.5rem">{{template "node-reset-day-options" 0}}</select></label>
+      <label>重置时间<input class="input" name="stats_reset_time" type="time" value="00:00"></label>
+      <button class="btn">新建</button>
     </form>
     <p class="dim" style="margin:.8rem 0 0;font-size:.85rem">
       倍率决定套餐扣量：1 为正常，0.1 为十分之一，0 不扣套餐；实际流量仍记录。修改后仅影响新上报流量。<br>
@@ -61,7 +61,7 @@
     {{if not .Nodes}}
       <p class="dim" style="margin:.5rem">还没有节点。</p>
     {{else}}
-    <table class="mobile-cards">
+    <table class="table mobile-cards">
       <thead><tr>
         <th>名称</th><th>倍率</th><th>地址</th><th>状态</th><th>入站</th><th>版本</th><th></th>
       </tr></thead>
@@ -75,25 +75,25 @@
           <td colspan="7">
             <form class="row" hx-post="{{panelPath "/nodes/"}}{{.ID}}"
                   hx-target="#nodes" hx-swap="outerHTML" style="align-items:flex-end">
-              <label>名称<input name="name" required value="{{.Name}}"
+              <label>名称<input class="input" name="name" required value="{{.Name}}"
                      maxlength="64"></label>
-              <label>订阅排序<input name="sort_order" type="number" min="0" max="999999" step="1" value="{{.SortOrder}}" required style="width:7rem"></label>
-              <label>客户端连接地址<input name="address" required value="{{.Address}}"
+              <label>订阅排序<input class="input" name="sort_order" type="number" min="0" max="999999" step="1" value="{{.SortOrder}}" required style="width:7rem"></label>
+              <label>客户端连接地址<input class="input" name="address" required value="{{.Address}}"
                      style="min-width:16rem"></label>
-              <label>国家<input name="country" maxlength="2" value="{{.Country}}"
+              <label>国家<input class="input" name="country" maxlength="2" value="{{.Country}}"
                      style="min-width:5rem"></label>
               {{$out := .OutboundIP}}
               <label>出站 IP 优先
-                <select name="outbound_ip" style="min-width:9rem">
+                <select class="select" name="outbound_ip" style="min-width:9rem">
                   {{range $.OutboundIPs}}<option value="{{.Value}}"{{if eq .Value $out}} selected{{end}}>{{.Label}}</option>{{end}}
                 </select></label>
-              <label>流量倍率<input name="traffic_rate" type="number" min="0" max="100" step="0.001" value="{{.RateText}}" required style="width:7rem"></label>
+              <label>流量倍率<input class="input" name="traffic_rate" type="number" min="0" max="100" step="0.001" value="{{.RateText}}" required style="width:7rem"></label>
               <label>节点统计重置
-                <select name="stats_reset_day" style="min-width:7.5rem">{{template "node-reset-day-options" .StatsResetDay}}</select></label>
-              <label>重置时间<input name="stats_reset_time" type="time"
+                <select class="select" name="stats_reset_day" style="min-width:7.5rem">{{template "node-reset-day-options" .StatsResetDay}}</select></label>
+              <label>重置时间<input class="input" name="stats_reset_time" type="time"
                 value="{{resettime .StatsResetHour .StatsResetMinute}}"></label>
-              <button>保存</button>
-              <button type="button" class="ghost" hx-get="{{panelPath "/nodes"}}"
+              <button class="btn">保存</button>
+              <button data-variant="outline" data-size="sm" type="button" class="btn ghost" hx-get="{{panelPath "/nodes"}}"
                       hx-target="#nodes" hx-swap="outerHTML">取消</button>
             </form>
             <p class="dim" style="margin:.6rem 0 0;font-size:.8rem">
@@ -145,16 +145,16 @@
           </td>
           <td data-label="版本"><code class="mono">{{if .Version}}{{.Version}}{{else}}—{{end}}</code></td>
           <td class="mobile-actions" style="text-align:right;white-space:nowrap">
-            <button class="ghost" hx-get="{{panelPath "/nodes/"}}{{.ID}}/edit"
+            <button data-variant="outline" data-size="sm" class="btn ghost" hx-get="{{panelPath "/nodes/"}}{{.ID}}/edit"
                     hx-target="#nodes" hx-swap="outerHTML">编辑</button>
-            <button class="ghost" hx-post="{{panelPath "/nodes/"}}{{.ID}}/toggle"
+            <button data-variant="outline" data-size="sm" class="btn ghost" hx-post="{{panelPath "/nodes/"}}{{.ID}}/toggle"
                     hx-target="#nodes" hx-swap="outerHTML"
                     {{if .Enabled}}hx-confirm="停用 {{.Name}}？该节点会停掉所有入站，连着它的客户端立即断开。"{{end}}
                     >{{if .Enabled}}停用{{else}}启用{{end}}</button>
-            <button class="ghost" hx-post="{{panelPath "/nodes/"}}{{.ID}}/rotate"
+            <button data-variant="outline" data-size="sm" class="btn ghost" hx-post="{{panelPath "/nodes/"}}{{.ID}}/rotate"
                     hx-target="#nodes" hx-swap="outerHTML"
                     hx-confirm="重新生成 {{.Name}} 的 token？旧 token 立即失效，该节点会掉线直到你换上新的。">换 token</button>
-            <button class="ghost danger" hx-delete="{{panelPath "/nodes/"}}{{.ID}}"
+            <button data-variant="outline" data-size="sm" class="btn ghost danger" hx-delete="{{panelPath "/nodes/"}}{{.ID}}"
                     hx-target="#nodes" hx-swap="outerHTML"
                     hx-confirm="删除 {{.Name}}？它的入站会一并删除。">删除</button>
           </td>

@@ -19,7 +19,7 @@
 
   <div class="card">
     <label style="flex-direction:row;align-items:center;gap:.6rem;color:var(--fg)">
-      <input type="checkbox" name="block_bittorrent" value="1"
+      <input class="input" type="checkbox" name="block_bittorrent" value="1"
              style="min-width:auto;width:1rem;height:1rem"
              {{if .Policy.BlockBitTorrent}}checked{{end}}>
       <span>禁止 BT / PT</span>
@@ -37,7 +37,7 @@
 
   <div class="card">
     <label style="flex-direction:row;align-items:center;gap:.6rem;color:var(--fg)">
-      <input type="checkbox" name="block_speedtest" value="1"
+      <input class="input" type="checkbox" name="block_speedtest" value="1"
              style="min-width:auto;width:1rem;height:1rem"
              {{if .Policy.BlockSpeedtest}}checked{{end}}>
       <span>禁止测速站点</span>
@@ -50,7 +50,7 @@
 
   <div class="card">
     <label>自定义域名黑名单（每行一个，后缀匹配）
-      <textarea name="blocked_domains" rows="8"
+      <textarea class="textarea" name="blocked_domains" rows="8"
                 style="width:100%;background:#0c0e12;color:var(--fg);border:1px solid var(--line);
                        border-radius:6px;padding:.5rem;font:13px ui-monospace,Menlo,monospace"
                 placeholder="emby.example.org&#10;pt.example.net">{{.Domains}}</textarea>
@@ -64,7 +64,7 @@
   </div>
 
   <div class="card">
-    <button>保存并推送</button>
+    <button class="btn">保存并推送</button>
     <p class="dim" style="margin:.8rem 0 0;font-size:.8rem">
       限制对<strong>所有节点、所有用户</strong>生效。开启任何一项都意味着节点会嗅探每条
       连接的头几个字节来判断协议和域名 —— 这是按域名/协议拦截的前提，没有别的办法。<br>
