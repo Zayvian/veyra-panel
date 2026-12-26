@@ -96,7 +96,7 @@ Open 「节点」(Nodes), fill in the form and click 「新建」(Create):
 | 国家 (country) | `HK` | two-letter country code |
 | 流量倍率 (traffic rate) | `1` | 1 bills normally, 0.5 half, 0 not at all |
 
-After saving, the panel shows the node's **join token once**. Copy it now and keep it private; if it is lost, use 「换 token」(new token) in the node list. Each node has its own token.
+After saving, the panel shows the node's **join token**. Copy it and keep it private; you can see it again later with 「查看 token」(show token) in the node list, and if it leaks, use 「换 token」(new token). Each node has its own token.
 
 ### 3.2 Install on the node server
 

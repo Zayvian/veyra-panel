@@ -35,7 +35,17 @@ func (s *Server) renderNodes(w http.ResponseWriter, r *http.Request, code int, n
 	s.renderNodesFull(w, r, code, newToken, 0)
 }
 
+// renderNodesToken shows a node's join token above the list: right after it
+// is created or rotated, or when the operator asks to see it again.
+func (s *Server) renderNodesToken(w http.ResponseWriter, r *http.Request, code int, token string, node *store.Node) {
+	s.renderNodesWith(w, r, code, token, 0, node)
+}
+
 func (s *Server) renderNodesFull(w http.ResponseWriter, r *http.Request, code int, newToken string, editID int64) {
+	s.renderNodesWith(w, r, code, newToken, editID, nil)
+}
+
+func (s *Server) renderNodesWith(w http.ResponseWriter, r *http.Request, code int, newToken string, editID int64, tokenNode *store.Node) {
 	nodes, err := s.svc.Nodes()
 	if err != nil {
 		s.fail(w, r, err)
@@ -72,6 +82,7 @@ func (s *Server) renderNodesFull(w http.ResponseWriter, r *http.Request, code in
 		"Connected":     connected,
 		"Rejected":      rejected,
 		"NewToken":      newToken,
+		"TokenNode":     tokenNode,
 		"EditID":        editID,
 		"BareIP":        bareIP,
 		"OutboundIPs":   service.OutboundIPChoices,
@@ -114,7 +125,7 @@ func (s *Server) createNode(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	s.renderNodes(w, r, http.StatusCreated, token)
+	s.renderNodesToken(w, r, http.StatusCreated, token, node)
 }
 
 func nodeStatsDayFromForm(r *http.Request) int {
@@ -231,7 +242,38 @@ func (s *Server) rotateNode(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	s.renderNodes(w, r, http.StatusOK, token)
+	n, err := s.svc.Node(id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.renderNodesToken(w, r, http.StatusOK, token, n)
+}
+
+// showNodeToken shows a node's join token again. The panel is for its
+// operator alone, and having to rotate a token (and so cut the node off) only
+// to read it again was a worse trade than keeping it.
+func (s *Server) showNodeToken(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		s.errorBanner(w, http.StatusBadRequest, "bad node id")
+		return
+	}
+	n, err := s.svc.Node(id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	token, err := s.svc.NodeJoinToken(id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if token == "" {
+		s.errorBanner(w, http.StatusConflict, "面板没有存 "+n.Name+" 的 token（它是在能查看之前生成的）。点「换 token」生成新的，之后就能随时查看；节点上要换成新 token 才能接入。")
+		return
+	}
+	s.renderNodesToken(w, r, http.StatusOK, token, n)
 }
 
 func (s *Server) deleteNode(w http.ResponseWriter, r *http.Request) {
