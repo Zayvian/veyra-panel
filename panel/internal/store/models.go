@@ -126,6 +126,9 @@ type Node struct {
 	// column existed; it fills itself in on that node's next handshake.
 	TokenHash string
 	TokenSHA  string
+	// JoinToken is the token itself, set only when a node is created; it is
+	// not read back with the node (see Store.NodeJoinToken).
+	JoinToken string
 	// Address is what clients connect to — a domain, or a bare IP for Reality
 	// and Shadowsocks. It is not how the panel reaches the node: nodes dial the
 	// panel, so the panel never needs a route to them.

@@ -43,8 +43,8 @@
      tell the browser about it, and a status that only updates on reload is
      worse than none — it looks current when it is not.
 
-     Polling stops while a token is on screen: a swap would replace the only
-     copy of a secret that is shown once. It stops for the same reason while a
+     Polling stops while a token is on screen: a swap would take it away
+     while the operator is copying it. It stops for the same reason while a
      row is being edited — a swap replaces half-typed input, which is what made
      the edit form appear to close itself ten seconds after it opened. */}}
 <div id="nodes"
@@ -52,8 +52,12 @@
      hx-target="#nodes" hx-swap="outerHTML"{{end}}>
   {{if .NewToken}}
   <div class="token">
-    <strong>接入 token —— 只显示这一次。</strong>只保存了它的哈希，关掉就找不回来了，
-    只能重新生成。
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem">
+      <strong>{{if .TokenNode}}{{.TokenNode.Name}} 的{{end}}接入 token</strong>
+      <button data-variant="outline" data-size="sm" class="btn ghost" hx-get="{{panelPath "/nodes"}}"
+              hx-target="#nodes" hx-swap="outerHTML">收起</button>
+    </div>
+    安装节点时粘贴它。之后随时可以在这个节点那一行点「查看 token」再看；别发给别人。
     <code>{{.NewToken}}</code>
   </div>
   {{end}}
@@ -151,6 +155,8 @@
                     hx-target="#nodes" hx-swap="outerHTML"
                     {{if .Enabled}}hx-confirm="停用 {{.Name}}？该节点会停掉所有入站，连着它的客户端立即断开。"{{end}}
                     >{{if .Enabled}}停用{{else}}启用{{end}}</button>
+            <button data-variant="outline" data-size="sm" class="btn ghost" hx-get="{{panelPath "/nodes/"}}{{.ID}}/token"
+                    hx-target="#nodes" hx-swap="outerHTML">查看 token</button>
             <button data-variant="outline" data-size="sm" class="btn ghost" hx-post="{{panelPath "/nodes/"}}{{.ID}}/rotate"
                     hx-target="#nodes" hx-swap="outerHTML"
                     hx-confirm="重新生成 {{.Name}} 的 token？旧 token 立即失效，该节点会掉线直到你换上新的。">换 token</button>

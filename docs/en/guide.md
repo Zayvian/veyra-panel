@@ -183,6 +183,7 @@ Also in the list:
 - **Status**: `在线` (online) / `离线` (offline) / `已停用` (disabled).
 - 「入站」(**inbounds**): their number; click to manage them.
 - 「版本」(**version**): node version / core version.
+- 「查看 token」(**show token**): shows the node's join token again. Tokens issued before this feature were never stored; rotate once with 「换 token」 to make them viewable.
 - 「换 token」(**new token**): issues a new join token and invalidates the old one. Put it in `/opt/skysbx/node.env` on the node (the `SKYSBX_TOKEN=` line) and run `systemctl restart skysbx-node`.
 - 「停用」(**disable**): the node stops accepting connections and leaves subscriptions.
 

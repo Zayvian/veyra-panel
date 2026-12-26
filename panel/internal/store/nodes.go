@@ -40,9 +40,9 @@ func (s *Store) CreateNode(n *Node, rate ...int64) error {
 		n.RateMilli = rate[0]
 	}
 	res, err := s.db.Exec(`INSERT INTO nodes
-		(name, token_hash, token_sha, address, country, enabled, version, created_at, rate_milli)
-		VALUES (?, ?, ?, ?, ?, ?, '', unixepoch(), ?)`,
-		n.Name, n.TokenHash, nullString(n.TokenSHA), n.Address, n.Country, n.Enabled, n.RateMilli)
+		(name, token_hash, token_sha, join_token, address, country, enabled, version, created_at, rate_milli)
+		VALUES (?, ?, ?, ?, ?, ?, ?, '', unixepoch(), ?)`,
+		n.Name, n.TokenHash, nullString(n.TokenSHA), n.JoinToken, n.Address, n.Country, n.Enabled, n.RateMilli)
 	if err != nil {
 		return asConflict(fmt.Errorf("create node %q: %w", n.Name, err))
 	}
@@ -127,11 +127,11 @@ func (s *Store) TouchNodeStats(id int64) error {
 	return err
 }
 
-// RotateNodeToken replaces the stored hash. The plaintext token is never
-// persisted, so rotating is the only way to recover from a lost one.
-func (s *Store) RotateNodeToken(id int64, tokenHash, tokenSHA string) error {
-	res, err := s.db.Exec(`UPDATE nodes SET token_hash = ?, token_sha = ? WHERE id = ?`,
-		tokenHash, nullString(tokenSHA), id)
+// RotateNodeToken replaces the node's token: its hashes and the plain copy
+// the Nodes page shows on request.
+func (s *Store) RotateNodeToken(id int64, tokenHash, tokenSHA, joinToken string) error {
+	res, err := s.db.Exec(`UPDATE nodes SET token_hash = ?, token_sha = ?, join_token = ? WHERE id = ?`,
+		tokenHash, nullString(tokenSHA), joinToken, id)
 	if err != nil {
 		return err
 	}
@@ -139,6 +139,18 @@ func (s *Store) RotateNodeToken(id int64, tokenHash, tokenSHA string) error {
 		return ErrNotFound
 	}
 	return nil
+}
+
+// NodeJoinToken returns the node's join token, or "" for a node whose token
+// was minted before the panel kept it. It is read on its own rather than with
+// the other columns so that it is not in every Node the panel passes around.
+func (s *Store) NodeJoinToken(id int64) (string, error) {
+	var token string
+	err := s.db.QueryRow(`SELECT join_token FROM nodes WHERE id = ?`, id).Scan(&token)
+	if err == sql.ErrNoRows {
+		return "", ErrNotFound
+	}
+	return token, err
 }
 
 func (s *Store) DeleteNode(id int64) error {

@@ -377,6 +377,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /nodes/{id}/edit", s.auth(http.HandlerFunc(s.editNode)))
 	mux.Handle("POST /nodes/{id}", s.auth(s.requireCSRF(http.HandlerFunc(s.updateNode))))
 	mux.Handle("POST /nodes/{id}/toggle", s.auth(s.requireCSRF(http.HandlerFunc(s.toggleNode))))
+	mux.Handle("GET /nodes/{id}/token", s.auth(http.HandlerFunc(s.showNodeToken)))
 	mux.Handle("POST /nodes/{id}/rotate", s.auth(s.requireCSRF(http.HandlerFunc(s.rotateNode))))
 	mux.Handle("DELETE /nodes/{id}", s.auth(s.requireCSRF(http.HandlerFunc(s.deleteNode))))
 
